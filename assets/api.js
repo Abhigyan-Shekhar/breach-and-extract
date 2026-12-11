@@ -1,7 +1,7 @@
 /* Breach & Extract — shared client helpers (team platform + admin). */
 const BE = (() => {
-  const URL = "https://uucuzwxnekiemkokfsuh.supabase.co";
-  const KEY = "sb_publishable_gwqnPshG_fx2o-qiKTgGbg_FIhjW0k4"; // publishable key: safe in the browser
+  const URL = "https://exxramobxwtadbtrqwsj.supabase.co";
+  const KEY = "sb_publishable_9RIVCWF3oNOrHwNRQzAzFg_XxBBVQ7Z"; // publishable key: safe in the browser
 
   const ERRORS = {
     BAD_EVENT_CODE: "That event code is wrong. Ask a coordinator for today's code.",
