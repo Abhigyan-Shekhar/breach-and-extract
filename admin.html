@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Control Room — Breach &amp; Extract</title>
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/agency.css" />
+<style>
+body{font-size:15px}
+.login{min-height:100vh;display:grid;place-items:center;position:relative;z-index:2;padding:20px}
+.desk{padding:26px 0 80px}
+.rctl{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-bottom:28px}
+.btn.danger{color:var(--red);border-color:rgba(194,59,34,.4)}
+@media (max-width:1000px){.rctl{grid-template-columns:1fr}}
+.rc{background:#211e1b;color:var(--cream);border:1px solid #4a443f;padding:18px;position:relative}
+.rc.open{border-color:var(--ok-l);box-shadow:0 0 0 3px rgba(127,211,139,.15)}
+.rc h3{font-family:var(--head);font-size:20px;margin:6px 0 4px;font-weight:500;letter-spacing:-.04em}
+.rc .clk{font-family:var(--mono);font-size:30px;font-weight:500;margin:6px 0 12px}
+.rc .row{gap:8px}
+.rc .btn{box-shadow:none;border-color:var(--cream)}
+.subtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.subtabs button{background:transparent;border:1px solid var(--line);border-bottom:none;padding:9px 14px;font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.05em;cursor:pointer;text-transform:uppercase}
+.subtabs button.on{background:var(--ink);color:var(--cream)}
+.tbl{width:100%;border-collapse:collapse;background:var(--cream);border:1px solid var(--line);font-size:14px}
+.tbl th{background:var(--ink);color:var(--cream);text-align:left;padding:9px 10px;font-family:var(--mono);font-size:11px;letter-spacing:.05em;white-space:nowrap;position:sticky;top:0}
+.tbl td{padding:8px 10px;border-bottom:1px solid #cdb795;vertical-align:middle}
+.tbl tr:hover td{background:rgba(179,57,45,.06)}
+.tbl tr.q td{background:rgba(63,143,82,.1)}
+.tbl tr.dq td{opacity:.45;text-decoration:line-through}
+.tbl .rk{font-family:var(--head);font-size:18px;font-weight:500;letter-spacing:-.04em}
+.tbl .num{font-family:var(--mono);font-weight:500}
+.tbl input.mini{width:58px;padding:5px;border:1px solid var(--line);font-family:var(--mono);background:#fff}
+.scroll{overflow:auto;max-height:70vh;box-shadow:none}
+.pill{font-family:var(--mono);font-size:11px;font-weight:500;padding:2px 7px;border:1.5px solid currentColor;white-space:nowrap}
+.pill.g{color:var(--ok)}.pill.r{color:var(--red)}
+.feed{max-height:70vh;overflow:auto;background:var(--ink);color:var(--cream);font-family:var(--mono);font-size:13px;padding:14px}
+.feed div{padding:6px 0;border-bottom:1px solid #3a3532}
+.feed b{color:var(--red-l)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
+@media (max-width:800px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--ink);color:var(--cream);padding:14px 16px;border-left:1px solid var(--red)}
+.kpi b{font-family:var(--head);font-size:30px;display:block;line-height:1.1;font-weight:500;letter-spacing:-.04em}
+.kpi span{font-family:var(--mono);font-size:10px;letter-spacing:.05em;opacity:.7}
+.mx td,.mx th{text-align:center}
+.mx select{padding:6px;border:1px solid var(--line);font-family:var(--mono)}
+.sheetview{font-size:14px}
+.sheetview table{border-collapse:collapse;margin:8px 0}
+.sheetview td,.sheetview th{border:1px solid var(--line);padding:4px 8px}
+.live-ind{font-family:var(--mono);font-size:11px;letter-spacing:.05em;display:flex;align-items:center;gap:8px}
+.live-ind i{width:8px;height:8px;border-radius:50%;background:var(--ok-l)}
+.live-ind.stale i{background:var(--red-l)}
+.proj{position:fixed;inset:0;z-index:260;background:var(--ink);color:var(--cream);padding:4vw;overflow:auto}
+.proj h1{font-family:var(--head);font-size:6vw;margin:0 0 2vw;line-height:.9;font-weight:500;letter-spacing:-.04em}
+.proj .pr{display:grid;grid-template-columns:6vw 1fr 12vw;gap:2vw;align-items:center;font-size:2.4vw;padding:1vw 0;border-bottom:1px solid #3a3532;animation:rise .5s var(--ease) both}
+.proj .pr b{font-family:var(--head);color:var(--red-l);font-weight:500;letter-spacing:-.04em}
+.proj .pr .s{font-family:var(--mono);text-align:right}
+
+/* ---------- minimal overrides ---------- */
+table{border-collapse:collapse}
+th{font-weight:400!important}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div><div class="grain"></div>
+<main id="app"></main>
+<script src="assets/api.js"></script>
+<script>
+(() => {
+const { rpc, syncClock, now, esc, $, $$, fmt, clockTime, toast, confirmBox } = BE;
+const app = $("#app");
+let PASS = sessionStorage.getItem("be_admin") || "";
+let D = null, tab = sessionStorage.getItem("be_admin_tab") || "r1", timer = 0, lastOk = 0;
+
+function viewLogin() {
+  document.body.className = "";
+  app.innerHTML = `<section class="login"><form class="card rise" id="lf" style="width:min(420px,100%)"><div class="tape-strip"></div>
+    <div class="kicker">Restricted</div><h1 class="h2">Control room</h1><p class="muted">Coordinators only.</p>
+    <div class="field"><label>Admin password</label><input class="input" type="password" name="p" required autofocus></div>
+    <button class="btn block">Enter →</button></form></section>`;
+  $("#lf").onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.classList.add("busy");
+    try { D = await rpc("admin_overview", { p_pass: e.target.p.value }); PASS = e.target.p.value; sessionStorage.setItem("be_admin", PASS); start(); }
+    catch (err) { toast(esc(err.message)); }
+    b.classList.remove("busy");
+  };
+}
+
+async function refresh() {
+  try { D = await rpc("admin_overview", { p_pass: PASS }); syncClock(D.now); lastOk = Date.now(); render(); }
+  catch (e) { if (e.code === "BAD_ADMIN") { sessionStorage.removeItem("be_admin"); clearInterval(timer); viewLogin(); } }
+}
+function start() {
+  app.innerHTML = `
+  <header class="topbar"><a class="brand" href="index.html"><span class="mark">B&amp;E</span><span>CONTROL ROOM</span></a>
+    <div class="row"><span class="live-ind" id="live"><i></i>LIVE</span><button class="btn small" id="proj">Projector</button><button class="btn small ghost" id="out">Lock</button></div></header>
+  <section class="desk"><div class="wrap">
+    <div class="rctl" id="rctl"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="subtabs" id="subtabs">${[["r1", "R1 board"], ["r2", "R2 board"], ["teams", "Teams"], ["viol", "Proctor log"], ["set", "Settings"]].map(([k, l]) => `<button data-t="${k}">${l}</button>`).join("")}</div>
+    <div id="panel"></div>
+  </div></section>`;
+  $("#out").onclick = () => { sessionStorage.removeItem("be_admin"); PASS = ""; clearInterval(timer); viewLogin(); };
+  $("#proj").onclick = projector;
+  $$("#subtabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; sessionStorage.setItem("be_admin_tab", tab); render(true); });
+  render(true);
+  clearInterval(timer);
+  timer = setInterval(() => { if (!document.querySelector(".modal") && !editing()) refresh(); tickClocks(); }, 3000);
+  setInterval(tickClocks, 1000);
+}
+const editing = () => { const a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "SELECT" || a.tagName === "TEXTAREA") && a.closest("#panel"); };
+
+const R_NAMES = { 1: "The Recruitment", 2: "The Compromised Mission", 3: "The Final Interrogation" };
+function tickClocks() {
+  if (!D) return;
+  $("#live")?.classList.toggle("stale", Date.now() - lastOk > 10000);
+  D.rounds.forEach(r => {
+    const el = $(`#clk${r.id}`); if (!el) return;
+    if (!r.opened_at) { el.textContent = "--:--"; return; }
+    const end = (r.closed_at ? new Date(r.closed_at).getTime() : now());
+    const elapsed = end - new Date(r.opened_at).getTime(), left = r.duration_min * 60000 - elapsed;
+    el.textContent = r.status === "closed" ? "ENDED · " + fmt(elapsed) : (left >= 0 ? fmt(left) + " left" : "+" + fmt(-left) + " over");
+    el.style.color = r.status === "open" && left < 0 ? "var(--red-l)" : "";
+  });
+}
+
+function ranked(round) {
+  const T = D.teams.filter(t => !t.disqualified);
+  if (round === 1) return T.sort((a, b) => b.r1_score - a.r1_score || (a.r1_time ?? 1e9) - (b.r1_time ?? 1e9) || a.name.localeCompare(b.name));
+  if (round === 2) return T.filter(t => t.r2_qualified).sort((a, b) => b.r2_score - a.r2_score || ((a.r2_finished_at ? +new Date(a.r2_finished_at) : 9e15) - (b.r2_finished_at ? +new Date(b.r2_finished_at) : 9e15)));
+  return T.filter(t => t.r3_qualified).sort((a, b) => b.r3_total - a.r3_total);
+}
+
+function render(full) {
+  if (!D || !$("#rctl")) return;
+  $$("#subtabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  $("#rctl").innerHTML = D.rounds.filter(r => r.id <= 2).map(r => `<div class="rc ${r.status === "open" ? "open" : ""}">
+    <div class="row between"><span class="mono" style="font-size:11px;letter-spacing:.2em;opacity:.7">ROUND 0${r.id} · ${r.duration_min} MIN</span>
+      <span class="badge ${r.status === "open" ? "live" : r.status}">${r.status}</span></div>
+    <h3>${R_NAMES[r.id]}</h3><div class="clk" id="clk${r.id}">--:--</div>
+    <div class="row">${r.status !== "open" ? `<button class="btn small ok" data-r="${r.id}" data-a="open">${r.status === "closed" ? "Re-open" : "Open round"}</button>` : `<button class="btn small" data-r="${r.id}" data-a="close">Close round</button>`}
+      ${r.opened_at ? `<button class="btn small dark" data-r="${r.id}" data-a="restart_clock">Restart clock</button><button class="btn small dark" data-r="${r.id}" data-a="lock">Lock</button>` : ""}<button class="btn small ghost danger" data-r="${r.id}" data-a="reset">Reset round</button></div></div>`).join("");
+  $$("#rctl [data-a]").forEach(b => b.onclick = async () => {
+    const a = b.dataset.a, r = +b.dataset.r;
+    const msg = { open: `Open Round ${r}? Teams can start immediately.`, close: `Close Round ${r}? No more answers will be accepted.`, restart_clock: `Restart Round ${r}'s clock from now? (Round 2 stage unlock times move with it.)`, lock: `Lock Round ${r}? The clock is cleared; team answers are kept.`, reset: `Reset Round ${r}? This <b>deletes every team's Round ${r} answers${r === 2 ? ", hints and submissions" : ", clocks and second chances"}</b> and locks the round. Qualifications are kept. This can't be undone.` }[a];
+    if (!(await confirmBox(b.textContent, msg, b.textContent, a !== "open"))) return;
+    if (a === "reset" && !(await confirmBox(`Really wipe Round ${r}?`, "Last check: all teams lose their answers for this round.", "Yes, wipe it", true))) return;
+    try { await rpc("admin_set_round", { p_pass: PASS, p_round: r, p_action: a }); toast("Round " + r + ": " + a.replace("_", " "), "ok"); refresh(); } catch (e) { toast(esc(e.message)); }
+  });
+  const T = D.teams;
+  $("#kpis").innerHTML = [[T.length, "TEAMS"], [T.reduce((n, t) => n + (t.agents || []).filter(a => a.last_login).length, 0) + "/" + T.length * 2, "AGENTS SIGNED IN"], [T.filter(t => t.r1_started_at).length, "STARTED R1"], [T.filter(t => t.r2_qualified).length, "IN ROUND 2"], [T.reduce((n, t) => n + t.violations, 0), "PROCTOR ALERTS"]]
+    .map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+  tickClocks();
+  if (!full && editing()) return;
+  ({ r1: pR1, r2: pR2, teams: pTeams, viol: pViol, set: pSet }[tab] || pR1)();
+}
+
+async function act(fn, args, msg) { try { await rpc(fn, { p_pass: PASS, ...args }); if (msg) toast(msg, "ok"); await refresh(); } catch (e) { toast(esc(e.message)); } }
+
+function pR1() {
+  const rows = ranked(1), rev = !!(D.settings.board || {}).r1;
+  $("#panel").innerHTML = `<div class="row between" style="margin-bottom:14px;gap:10px;flex-wrap:wrap"><p class="muted" style="margin:0">Ranked by correct answers, then time taken. Highlighted rows are cleared for Round 2. Only Agent 01 plays this round.</p>
+    <div class="row" style="gap:8px"><button class="btn small ${rev ? "ok" : "ghost"}" id="rev1">${rev ? "✓ Scores public on leaderboard" : "Show R1 scores on leaderboard"}</button><button class="btn small ok" id="q20">Qualify top 20 for Round 2</button></div></div>
+    <div class="scroll"><table class="tbl"><tr><th>#</th><th>TEAM</th><th>LEADER</th><th>SCORE</th><th>ANSWERED</th><th>TIME</th><th>STATUS</th><th>ALERTS</th><th>2ND CHANCE</th><th>R2</th></tr>
+    ${rows.map((t, i) => `<tr class="${t.r2_qualified ? "q" : ""}"><td class="rk">${i + 1}</td><td><b>${esc(t.name)}</b></td><td>${esc(t.member1)}</td>
+      <td class="num">${t.r1_score}/${D.r1_total}</td><td class="num">${t.r1_answered}/${D.r1_total}</td><td class="num">${t.r1_time != null ? fmt(t.r1_time * 1000) : "—"}</td>
+      <td>${t.r1_submitted_at ? '<span class="pill g">SUBMITTED</span>' : t.r1_started_at ? '<span class="pill">PLAYING</span>' : '<span class="pill">NOT STARTED</span>'}${t.r1_retry ? ' <span class="pill r">RETRY</span>' : ""}</td>
+      <td>${t.violations ? `<span class="pill r">${t.violations}</span>` : "0"}</td>
+      <td><button class="btn small ghost" data-retry="${t.id}">Give 2nd chance</button></td>
+      <td><button class="btn small ${t.r2_qualified ? "ok" : "ghost"}" data-q="${t.id}" data-v="${t.r2_qualified ? "q2_off" : "q2_on"}">${t.r2_qualified ? "✓ IN" : "ADD"}</button></td></tr>`).join("") || `<tr><td colspan="10" class="muted">No teams yet. Import them under Teams.</td></tr>`}</table></div>`;
+  $("#q20").onclick = async () => { if (await confirmBox("Qualify top 20?", "Marks the top 20 teams for Round 2 and removes everyone else. Do this after closing Round 1.", "Qualify")) act("admin_auto_qualify", { p_round: 2, p_n: 20 }, "Top 20 qualified"); };
+  $("#rev1").onclick = () => act("admin_set_setting", { p_key: "board", p_value: { ...(D.settings.board || {}), r1: !rev } }, rev ? "R1 scores hidden" : "R1 scores now public");
+  $$("[data-q]").forEach(b => b.onclick = () => act("admin_team", { p_team: b.dataset.q, p_action: b.dataset.v }));
+  $$("[data-retry]").forEach(b => b.onclick = async () => {
+    const t = D.teams.find(x => x.id === b.dataset.retry);
+    if (await confirmBox(`Second chance for ${esc(t.name)}?`, "Deletes this team's Round 1 answers and lets their leader start again with a fresh 20-minute clock, even if the round is closed. Their proctor alerts are kept.", "Give 2nd chance", true))
+      act("admin_team", { p_team: t.id, p_action: "r1_retry" }, "Second chance granted");
+  });
+}
+
+function pR2() {
+  const rows = ranked(2), rev = !!(D.settings.board || {}).r2;
+  $("#panel").innerHTML = `<div class="row between" style="margin-bottom:14px;gap:10px;flex-wrap:wrap"><p class="muted" style="margin:0">Score = points for correct answers (max 100) − 2 per hint. Teams never see if an answer is right. Ties go to the earlier submission.</p>
+    <div class="row" style="gap:8px"><button class="btn small ${rev ? "ok" : "ghost"}" id="rev2">${rev ? "✓ Scores public on leaderboard" : "Show R2 scores on leaderboard"}</button><button class="btn small ok" id="q5">Mark top 5 as finalists</button></div></div>
+    <div class="scroll"><table class="tbl"><tr><th>#</th><th>TEAM</th><th>SCORE</th><th>CORRECT</th><th>ANSWERED</th><th>HINTS</th><th>SUBMITTED</th><th>FINALIST</th><th></th></tr>
+    ${rows.map((t, i) => `<tr class="${t.r3_qualified ? "q" : ""}"><td class="rk">${i + 1}</td><td><b>${esc(t.name)}</b></td><td class="num">${t.r2_score}</td>
+      <td class="num">${t.r2_solved}/${D.r2_fields}</td><td class="num">${t.r2_answered}/${D.r2_fields}</td><td class="num">${t.r2_hints}</td><td class="num">${t.r2_finished_at ? clockTime(t.r2_finished_at) : "—"}</td>
+      <td><button class="btn small ${t.r3_qualified ? "ok" : "ghost"}" data-q="${t.id}" data-v="${t.r3_qualified ? "q3_off" : "q3_on"}">${t.r3_qualified ? "✓ FINALIST" : "ADD"}</button></td>
+      <td>${t.r2_finished_at ? `<button class="btn small ghost" data-reopen="${t.id}">Re-open</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="9" class="muted">No teams qualified for Round 2 yet. Use the R1 board.</td></tr>`}</table></div>`;
+  $("#q5").onclick = async () => { if (await confirmBox("Mark top 5 as finalists?", "Marks the top 5 Round 2 teams as finalists for the offline Round 3.", "Mark finalists")) act("admin_auto_qualify", { p_round: 3, p_n: 5 }, "Finalists marked"); };
+  $("#rev2").onclick = () => act("admin_set_setting", { p_key: "board", p_value: { ...(D.settings.board || {}), r2: !rev } }, rev ? "R2 scores hidden" : "R2 scores now public");
+  $$("[data-q]").forEach(b => b.onclick = () => act("admin_team", { p_team: b.dataset.q, p_action: b.dataset.v }));
+  $$("[data-reopen]").forEach(b => b.onclick = () => act("admin_team", { p_team: b.dataset.reopen, p_action: "reopen_r2" }, "Mission re-opened for edits"));
+}
+
+function credsModal(title, rows) {
+  const m = document.createElement("div"); m.className = "modal";
+  const csv = "team,agent,name,email,password\n" + rows.map(r => [r.team, r.slot, r.name, r.email, r.password].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  m.innerHTML = `<div class="modal-card" style="max-width:860px;max-height:90vh;overflow:auto"><div class="kicker">Credentials · shown once</div><h3>${title}</h3>
+    <p class="muted">Passwords are stored only as hashes. Download or copy them now; you can't see them again (you can always issue a new one).</p>
+    <div class="scroll"><table class="tbl"><tr><th>TEAM</th><th>AGENT</th><th>NAME</th><th>EMAIL</th><th>PASSWORD</th></tr>
+    ${rows.map(r => `<tr><td>${esc(r.team)}</td><td>0${r.slot}</td><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td class="num"><b>${esc(r.password)}</b></td></tr>`).join("")}</table></div>
+    <div class="row end" style="margin-top:16px"><button class="btn small dark" id="dl">Download CSV</button><button class="btn small" id="cl">Done</button></div></div>`;
+  document.body.appendChild(m); requestAnimationFrame(() => m.classList.add("show"));
+  m.querySelector("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "breach-extract-logins.csv"; a.click(); };
+  m.querySelector("#cl").onclick = () => m.remove();
+}
+
+/* Import box state survives the panel redrawing every few seconds. */
+const IMP = { open: null, text: "" };
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  text = text.replace(/^﻿/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === "," || c === "\t") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(Boolean));
+}
+const EMAIL_RE = /[^\s@·,;<>"]+@[^\s@·,;<>"]+\.[^\s@·,;<>"]+/;
+const firstName = n => { const f = (n || "").trim().split(/\s+/)[0] || "Agent"; return f.charAt(0).toUpperCase() + f.slice(1).toLowerCase(); };
+
+/* Turn a registrations export, or simple 5-column text, into import rows. */
+function toImportRows(text) {
+  const rows = parseCSV(text), out = [], problems = [];
+  if (!rows.length) return { out, problems };
+  const h = rows[0].map(x => x.toLowerCase());
+  const col = name => h.indexOf(name);
+  if (col("email") >= 0 && col("team members") >= 0) {
+    const iName = col("full name") >= 0 ? col("full name") : col("name"), iEmail = col("email"), iTeam = col("team name"), iMem = col("team members");
+    rows.slice(1).forEach((r, n) => {
+      const mem = r[iMem] || "", parts = mem.split("·").map(x => x.trim());
+      const email2 = (mem.match(EMAIL_RE) || [""])[0], name2 = parts[0] && !EMAIL_RE.test(parts[0]) ? parts[0] : "";
+      const name1 = r[iName] || "", email1 = ((r[iEmail] || "").match(EMAIL_RE) || [""])[0];
+      if (!email1 || !email2) { problems.push(`Row ${n + 2} (${name1 || "no name"}): ${!email1 ? "leader" : "team member"} email missing`); return; }
+      out.push({ team: (iTeam >= 0 && r[iTeam]) || "Team " + firstName(name1), name1, email1, name2: name2 || "Agent 2", email2 });
+    });
+  } else {
+    rows.forEach((r, n) => {
+      if (n === 0 && !EMAIL_RE.test(r.join(" "))) return; // header line
+      if (r.length < 5 || !EMAIL_RE.test(r[2]) || !EMAIL_RE.test(r[4])) { problems.push(`Line ${n + 1}: needs team, leader name, leader email, partner name, partner email`); return; }
+      out.push({ team: r[0] || "Team " + firstName(r[1]), name1: r[1], email1: r[2], name2: r[3], email2: r[4] });
+    });
+  }
+  return { out, problems };
+}
+
+/* Split rows into new / already imported / problems against the current team list. */
+function planImport(out, problems, teams) {
+  const known = new Set(teams.flatMap(t => (t.agents || []).map(a => (a.email || "").toLowerCase())));
+  const names = new Set(teams.map(t => t.name.toLowerCase()));
+  const fresh = [], skipped = [];
+  for (const r of out) {
+    r.email1 = r.email1.toLowerCase(); r.email2 = r.email2.toLowerCase(); r.team = r.team.slice(0, 40);
+    const k1 = known.has(r.email1), k2 = known.has(r.email2);
+    if (k1 && k2) { skipped.push(r.team); continue; }
+    if (k1 || k2) { problems.push(`${r.team}: ${k1 ? r.email1 : r.email2} is already in another team`); continue; }
+    if (r.email1 === r.email2) { problems.push(`${r.team}: leader and member have the same email`); continue; }
+    let nm = r.team, i = 2;
+    if (names.has(nm.toLowerCase())) nm = `${r.team.slice(0, 30)} · ${firstName(r.name1)}`.slice(0, 40);
+    while (names.has(nm.toLowerCase())) nm = `${r.team.slice(0, 34)} (${i++})`;
+    r.team = nm; names.add(nm.toLowerCase()); known.add(r.email1); known.add(r.email2); fresh.push(r);
+  }
+  return { fresh, skipped, problems };
+}
+
+async function importText(text, onDone) {
+  const parsed = toImportRows(text);
+  const { fresh, skipped, problems } = planImport(parsed.out, parsed.problems, D.teams);
+  const list = a => a.slice(0, 8).map(esc).join(", ") + (a.length > 8 ? ` +${a.length - 8} more` : "");
+  const msg = `<b>${fresh.length} new team${fresh.length === 1 ? "" : "s"}</b>${fresh.length ? ": " + list(fresh.map(r => r.team)) : ""}.`
+    + (skipped.length ? `<br>${skipped.length} already imported, skipped.` : "")
+    + (problems.length ? `<br><span style="color:var(--red)">${problems.length} not imported:</span><br>${problems.slice(0, 6).map(esc).join("<br>")}${problems.length > 6 ? "<br>…" : ""}` : "");
+  if (!fresh.length) return confirmBox("Nothing new to import", msg, "OK");
+  if (!(await confirmBox(`Import ${fresh.length} team${fresh.length === 1 ? "" : "s"}?`, msg + "<br><br>Each agent gets a new password, shown once on the next screen.", "Import & generate passwords"))) return;
+  try {
+    const res = await rpc("admin_import_teams", { p_pass: PASS, p_rows: fresh });
+    onDone && onDone();
+    credsModal(`${res.length} team${res.length === 1 ? "" : "s"} imported`, res.flatMap(r => [{ team: r.team, slot: 1, name: r.name1, email: r.email1, password: r.password1 }, { team: r.team, slot: 2, name: r.name2, email: r.email2, password: r.password2 }]));
+    refresh();
+  } catch (e) { toast(esc(e.message)); }
+}
+
+function pTeams() {
+  $("#panel").innerHTML = `<details class="card" id="impBox" style="margin-bottom:18px" ${(IMP.open ?? !D.teams.length) ? "open" : ""}><summary class="kicker" style="cursor:pointer;margin:0">Import teams</summary>
+      <p class="muted">Upload the <b>registrations CSV</b> export as it is. The person who registered becomes Agent 01 (leader) and their team member Agent 02. Teams without a name are named after their leader. Agents already imported are skipped, so you can upload an updated export any time.</p>
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:14px"><label class="btn small" style="cursor:pointer">Upload CSV<input type="file" id="impFile" accept=".csv,text/csv" hidden></label><span class="muted" style="font-size:13px">or paste below: the export's text, or one team per line as <b>team, leader name, leader email, partner name, partner email</b></span></div>
+      <textarea class="input" id="imp" rows="5" style="width:100%;font-family:var(--mono);font-size:13px" placeholder="Team Alpha, Riya Sharma, riya@college.edu, Arjun Rao, arjun@college.edu">${esc(IMP.text)}</textarea>
+      <div class="row end" style="margin-top:10px"><button class="btn small" id="impGo">Import pasted text</button></div></details>
+    <div class="scroll"><table class="tbl"><tr><th>TEAM</th><th>AGENT 01 · LEADER</th><th>AGENT 02</th><th>ALERTS</th><th>STATUS</th><th>ACTIONS</th></tr>
+    ${D.teams.map(t => { const ag = s => (t.agents || []).find(a => a.slot === s) || {};
+      const cell = s => { const a = ag(s); return `${esc(a.name || "—")}<br><span class="muted" style="font-size:12px">${esc(a.email || "no login")}</span><br><span class="mono" style="font-size:11px">${a.last_login ? "signed in " + clockTime(a.last_login) : "not signed in"}</span><br><button class="btn small ghost" data-pw="${s}" data-t="${t.id}" style="margin-top:4px">New password</button>`; };
+      return `<tr class="${t.disqualified ? "dq" : ""}"><td><b>${esc(t.name)}</b></td><td>${cell(1)}</td><td>${cell(2)}</td><td>${t.violations}</td>
+      <td>${t.disqualified ? '<span class="pill r">DQ</span>' : ""} ${t.r2_qualified ? '<span class="pill g">R2</span>' : ""} ${t.r3_qualified ? '<span class="pill g">FINAL</span>' : ""}</td>
+      <td class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small dark" data-a="${t.disqualified ? "reinstate" : "disqualify"}" data-t="${t.id}">${t.disqualified ? "Reinstate" : "Disqualify"}</button>
+        <button class="btn small ghost" data-a="r1_retry" data-t="${t.id}">R1 2nd chance</button><button class="btn small ghost" data-a="reset_r2" data-t="${t.id}">Reset R2</button><button class="btn small ghost" data-a="delete" data-t="${t.id}">Delete</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="muted">No teams yet. Import them above.</td></tr>`}</table></div>`;
+  $("#impGo").onclick = () => { const v = $("#imp").value.trim(); if (!v) return toast("Paste at least one team."); importText(v, () => { IMP.text = ""; const t = $("#imp"); if (t) t.value = ""; }); };
+  $("#impBox").ontoggle = e => { IMP.open = e.target.open; };
+  $("#imp").oninput = e => { IMP.text = e.target.value; };
+  $("#impFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (f) importText(await f.text()); };
+  $$("#panel [data-pw]").forEach(b => b.onclick = async () => {
+    const t = D.teams.find(x => x.id === b.dataset.t), slot = +b.dataset.pw;
+    if (!(await confirmBox(`New password for ${esc(t.name)} · Agent 0${slot}?`, "Their old password stops working and any device they're signed in on is signed out.", "Issue new password", true))) return;
+    try { const r = await rpc("admin_agent_password", { p_pass: PASS, p_team: t.id, p_slot: slot }); credsModal("New password issued", [{ team: t.name, slot, name: r.name, email: r.email, password: r.password }]); refresh(); }
+    catch (e) { toast(esc(e.message)); }
+  });
+  $$("#panel [data-a]").forEach(b => b.onclick = async () => {
+    const t = D.teams.find(x => x.id === b.dataset.t), a = b.dataset.a;
+    const msg = { disqualify: "The team can no longer answer.", reinstate: "The team can play again.", r1_retry: "Deletes this team's Round 1 answers and lets their leader start again with a fresh clock, even after the round closes.", reset_r2: "Deletes this team's Round 2 answers and hints.", delete: "Permanently deletes the team, both logins and all its answers. This can't be undone." }[a];
+    if (await confirmBox(`${b.textContent}: ${esc(t.name)}?`, msg, b.textContent, a !== "reinstate")) act("admin_team", { p_team: t.id, p_action: a }, "Done");
+  });
+}
+
+function pViol() {
+  $("#panel").innerHTML = `<p class="muted">Tab switches, window changes and leaving full screen during Round 1. Newest first.</p>
+    <div class="feed">${D.violations.map(v => `<div>${clockTime(v.at)} · <b>${esc(v.team)}</b> · R${v.round ?? "?"} · ${esc(v.kind)} ${v.detail ? "· " + esc(v.detail) : ""}</div>`).join("") || "<div>No alerts.</div>"}</div>`;
+}
+
+function pSet() {
+  const S = D.settings, b = S.board || {};
+  $("#panel").innerHTML = `<div class="grid2">
+    <div class="card"><div class="kicker">Live leaderboard</div>
+      <p class="muted">Public page: <a href="leaderboard.html" target="_blank" rel="noopener"><b>/leaderboard.html</b></a>. It always shows progress; scores appear only for rounds you reveal.</p>
+      <div class="row" style="gap:8px"><button class="btn small ${b.r1 ? "ok" : "ghost"}" data-rv="r1">${b.r1 ? "✓ R1 scores public" : "Reveal R1 scores"}</button><button class="btn small ${b.r2 ? "ok" : "ghost"}" data-rv="r2">${b.r2 ? "✓ R2 scores public" : "Reveal R2 scores"}</button></div>
+    </div>
+    <div class="card"><div class="kicker">Access</div>
+      <div class="field"><label>Accepted Round 2 exit codes (comma separated)</label><div class="row"><input class="input" id="xc" value="${esc((S.r2_exit_codes || []).join(", "))}" style="flex:1"><button class="btn small" id="xcs">Save</button></div></div>
+      <div class="field"><label>Change admin password</label><div class="row"><input class="input" type="password" id="np" placeholder="new password (8+ chars)" style="flex:1"><button class="btn small dark" id="nps">Change</button></div></div>
+    </div></div>`;
+  $$("[data-rv]").forEach(x => x.onclick = () => act("admin_set_setting", { p_key: "board", p_value: { ...b, [x.dataset.rv]: !b[x.dataset.rv] } }, "Leaderboard updated"));
+  $("#xcs").onclick = () => act("admin_set_setting", { p_key: "r2_exit_codes", p_value: $("#xc").value.split(",").map(s => s.trim()).filter(Boolean) }, "Exit codes saved");
+  $("#nps").onclick = async () => { const n = $("#np").value; try { await rpc("admin_change_password", { p_pass: PASS, p_new: n }); PASS = n; sessionStorage.setItem("be_admin", n); toast("Password changed", "ok"); $("#np").value = ""; } catch (e) { toast(esc(e.message)); } };
+}
+
+function projector() {
+  const which = tab === "r2" ? 2 : 1;
+  const m = document.createElement("div"); m.className = "proj";
+  const draw = () => {
+    const rows = ranked(which).slice(0, which === 1 ? 20 : which === 2 ? 10 : 5);
+    const val = t => which === 1 ? `${t.r1_score}/${D.r1_total}` : which === 2 ? t.r2_score : t.r3_total;
+    m.innerHTML = `<div class="kicker" style="color:var(--red-l)">Live leaderboard · press Esc to close</div><h1>Round 0${which}<br>${R_NAMES[which]}</h1>
+      ${rows.map((t, i) => `<div class="pr" style="animation-delay:${i * 60}ms"><b>${i + 1}</b><span>${esc(t.name)}</span><span class="s">${val(t)}</span></div>`).join("")}`;
+  };
+  draw(); document.body.appendChild(m);
+  const iv = setInterval(draw, 4000);
+  const close = e => { if (e.key === "Escape" || e.type === "click") { m.remove(); clearInterval(iv); removeEventListener("keydown", close); } };
+  addEventListener("keydown", close); m.addEventListener("click", close);
+}
+
+if (PASS) refresh().then(() => D && start()); else viewLogin();
+})();
+</script>
+</body>
+</html>

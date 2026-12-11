@@ -1,0 +1,6 @@
+supabase/
+.claude/
+.git/
+.gitignore
+.vercelignore
+exports

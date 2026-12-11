@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Live Leaderboard — Breach &amp; Extract</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+:root{--bg:#ECE6DB;--ink:#171512;--mute:#76706A;--line:rgba(23,21,18,.14);--red:#C23B22;--paper:#F4EFE6;--ok:#2f7a4a;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Geist,system-ui,sans-serif;min-height:100vh;padding:clamp(20px,4vw,56px)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--ink);padding-bottom:22px}
+.k{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.k b{color:var(--red);font-weight:500}
+h1{font-size:clamp(40px,7vw,96px);font-weight:500;letter-spacing:-.045em;line-height:.9;margin-top:12px}
+h1 i{font-family:"Instrument Serif",serif;font-weight:400;color:var(--red)}
+.live{display:inline-flex;align-items:center;gap:8px;font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.08em}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:p 1.4s infinite}
+.live.stale::before{background:var(--mute);animation:none}
+@keyframes p{50%{opacity:.25}}
+.tabs{display:flex;gap:6px;margin:26px 0 8px}
+.tabs button{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--ink)}
+.tabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.meta{font-family:"Geist Mono",monospace;font-size:12px;color:var(--mute);margin:8px 0 18px;min-height:16px}
+.board{position:relative}
+.row{display:grid;grid-template-columns:64px 1fr 220px 150px;align-items:center;gap:14px;padding:16px 6px;border-bottom:1px solid var(--line);transition:transform .7s var(--ease),background .4s}
+.row.head{font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding-top:0}
+.rk{font-family:"Geist Mono",monospace;font-size:14px;color:var(--mute)}
+.row:not(.head):nth-child(2) .rk,.row:not(.head):nth-child(3) .rk,.row:not(.head):nth-child(4) .rk{color:var(--red)}
+.nm{font-size:clamp(18px,2.2vw,28px);font-weight:500;letter-spacing:-.025em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:3px;transition:width .8s var(--ease)}
+.pr{display:grid;gap:6px;font-family:"Geist Mono",monospace;font-size:11px;color:var(--mute)}
+.sc{text-align:right;font-size:clamp(22px,2.6vw,34px);font-weight:500;letter-spacing:-.03em}
+.sc small{display:block;font-family:"Geist Mono",monospace;font-size:10px;font-weight:400;letter-spacing:.06em;color:var(--mute)}
+.pill{font-family:"Geist Mono",monospace;font-size:10px;letter-spacing:.06em;padding:3px 8px;border-radius:999px;border:1px solid var(--line);margin-left:10px;vertical-align:middle;color:var(--mute)}
+.pill.ok{color:var(--ok);border-color:rgba(47,122,74,.35)}
+.flash{background:rgba(194,59,34,.06)}
+.empty{padding:40px 6px;color:var(--mute)}
+@media (max-width:760px){.row{grid-template-columns:40px 1fr 90px}.row .pr{display:none}.nm{white-space:normal}.nm .pill{display:table;margin:6px 0 0}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><div class="k">Breach &amp; Extract · <b>IEEE Week 2026</b></div><h1>Live <i>leaderboard</i></h1></div>
+  <div class="live" id="live">LIVE</div>
+</div>
+<div class="tabs"><button data-r="1">Round 01 · Recruitment</button><button data-r="2">Round 02 · Mission</button></div>
+<div class="meta" id="meta"></div>
+<div class="board" id="board"></div>
+
+<script src="assets/api.js"></script>
+<script>
+(() => {
+const { rpc, esc, $, $$, fmt, syncClock, now } = BE;
+let D = null, round = +(new URLSearchParams(location.search).get("round") || 0), lastOk = 0, prev = {};
+
+function pickDefault() {
+  if (round) return;
+  const r2 = D.rounds.find(r => r.id === 2);
+  round = r2 && r2.status !== "locked" && D.r2.length ? 2 : 1;
+}
+
+function draw() {
+  $$(".tabs button").forEach(b => b.classList.toggle("on", +b.dataset.r === round));
+  const rows = round === 1 ? D.r1 : D.r2, total = round === 1 ? D.r1_total : D.r2_total;
+  const reveal = !!(D.reveal || {})["r" + round];
+  const r = D.rounds.find(x => x.id === round) || {};
+  const left = r.opened_at && r.status === "open" ? new Date(r.opened_at).getTime() + r.duration_min * 60000 - now() : null;
+  $("#meta").textContent = `${r.status === "open" ? "Round live" : r.status === "closed" ? "Round closed" : "Round not started"}${left != null && round === 2 ? " · " + (left >= 0 ? fmt(left) + " left" : "time up") : ""} · ${reveal ? "scores revealed" : "scores sealed until the coordinators reveal them"}`;
+  if (!rows.length) { $("#board").innerHTML = `<div class="empty">${round === 2 ? "No teams in Round 2 yet." : "No teams yet."}</div>`; return; }
+  $("#board").innerHTML = `<div class="row head"><span>#</span><span>Team</span><span class="pr">Progress</span><span class="sc" style="font-size:11px">${reveal ? "Score" : "Answered"}</span></div>` +
+    rows.map((t, i) => {
+      const done = round === 1 ? t.done : !!t.done_at;
+      const key = round + t.team, changed = prev[key] !== undefined && prev[key] !== JSON.stringify(t);
+      prev[key] = JSON.stringify(t);
+      return `<div class="row ${changed ? "flash" : ""}"><span class="rk">${String(i + 1).padStart(2, "0")}</span>
+        <span class="nm">${esc(t.team)}${done ? `<span class="pill ok">${round === 1 ? "SUBMITTED" : "MISSION DONE"}</span>` : ""}</span>
+        <span class="pr"><span>${t.answered}/${total} answered${round === 1 && t.time != null ? " · " + fmt(t.time * 1000) : ""}</span><span class="bar"><i style="width:${Math.round(100 * t.answered / Math.max(1, total))}%"></i></span></span>
+        <span class="sc">${reveal ? t.score : t.answered}<small>${reveal ? (round === 1 ? "/ " + total : "points") : "/ " + total}</small></span></div>`;
+    }).join("");
+}
+
+async function load() {
+  try { D = await rpc("leaderboard"); syncClock(D.now); lastOk = Date.now(); pickDefault(); draw(); }
+  catch {}
+  $("#live").classList.toggle("stale", Date.now() - lastOk > 10000);
+}
+$$(".tabs button").forEach(b => b.onclick = () => { round = +b.dataset.r; prev = {}; D && draw(); });
+load(); setInterval(load, 3000); setInterval(() => D && round === 2 && draw(), 1000);
+})();
+</script>
+</body>
+</html>

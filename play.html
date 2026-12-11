@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agency Console — Breach &amp; Extract</title>
+<meta name="theme-color" content="#262220" />
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/agency.css" />
+<style>
+/* ---------- auth ---------- */
+.auth{min-height:100vh;display:grid;grid-template-columns:1.05fr .95fr;position:relative;z-index:2}
+@media (max-width:900px){.auth{grid-template-columns:1fr}}
+.auth-l{background:var(--ink);color:var(--cream);padding:clamp(28px,5vw,70px);position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:40px;border-right:1px solid var(--red)}
+.auth-l::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(244,228,205,.04) 1px,transparent 1px) 0 0/100% 4px;pointer-events:none}
+.auth-l .big{font-family:var(--head);font-size:clamp(48px,7vw,104px);line-height:.86;letter-spacing:-.04em;font-weight:500;letter-spacing:-.04em}
+.auth-l .big em{font-style:normal;color:var(--red-l)}
+.eye{position:absolute;right:-60px;bottom:-60px;width:340px;height:340px;border-radius:50%;border:1px dashed rgba(244,228,205,.15);animation:spin 40s linear infinite}
+.eye::before{content:"";position:absolute;inset:40px;border-radius:50%;border:1px solid rgba(255,140,122,.25)}
+.eye::after{content:"";position:absolute;inset:120px;border-radius:50%;background:radial-gradient(circle,var(--red) 0 30%,transparent 31%);box-shadow:0 0 60px rgba(179,57,45,.5)}
+.checklist{font-family:var(--mono);font-size:13px;line-height:2;opacity:.85}
+.checklist div{opacity:0;animation:rise .5s var(--ease) forwards}
+.checklist .ok{color:var(--ok-l)}
+.auth-r{display:grid;place-items:center;padding:clamp(24px,5vw,60px)}
+.auth-card{width:min(460px,100%)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin-bottom:22px}
+.seg button{background:transparent;border:0;padding:12px;font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .2s}
+.seg button.on{background:var(--ink);color:var(--cream)}
+.codebox{font-family:var(--head);font-size:44px;letter-spacing:.05em;background:var(--ink);color:var(--cream);text-align:center;padding:14px;border-bottom:1px solid var(--red);margin:10px 0 16px;font-weight:500;letter-spacing:-.04em}
+
+/* ---------- dashboard ---------- */
+.dash{padding:clamp(28px,5vw,60px) 0 80px}
+.welcome{display:grid;grid-template-columns:1fr auto;gap:30px;align-items:end;margin-bottom:40px}
+@media (max-width:760px){.welcome{grid-template-columns:1fr}}
+.idcard{background:var(--cream);border:1px solid var(--line);box-shadow:none;padding:18px 20px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;min-width:300px;transform:none}
+.idcard .ph{width:74px;height:84px;background:radial-gradient(circle,rgba(60,25,18,.4) 1px,transparent 1.5px) 0 0/4px 4px,linear-gradient(160deg,#d7b2a0,#b98674);border:1px solid var(--line);overflow:hidden;position:relative}
+.idcard .ph svg{position:absolute;bottom:0;left:0;width:100%}
+.idcard .lab{font-family:var(--mono);font-size:10px;letter-spacing:.05em;opacity:.6}
+.idcard .val{font-family:var(--head);font-size:18px;line-height:1.15;font-weight:500;letter-spacing:-.04em}
+.idcard .code{font-family:var(--mono);font-weight:500;background:var(--ink);color:var(--cream);padding:2px 8px;letter-spacing:.05em}
+.rounds{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+@media (max-width:980px){.rounds{grid-template-columns:1fr}}
+.rcard{position:relative;background:var(--paper-2);border:1px solid var(--line);padding:26px 24px 24px;box-shadow:none;display:flex;flex-direction:column;gap:14px;min-height:300px;transition:transform .3s var(--ease),box-shadow .3s}
+.rcard:hover{transform:translate(-3px,-3px);box-shadow:none}
+.rcard::before{content:attr(data-tab);position:absolute;top:-34px;left:-2px;background:var(--paper-2);border:1px solid var(--line);border-bottom:none;padding:6px 16px 8px;font-family:var(--mono);font-size:11px;letter-spacing:.05em;font-weight:500;border-radius:8px 8px 0 0}
+.rcard .num{font-family:var(--head);font-size:84px;line-height:.8;-webkit-text-stroke:1px var(--ink);color:transparent;position:absolute;right:18px;top:16px;opacity:.9;font-weight:500;letter-spacing:-.04em}
+.rcard h3{font-family:var(--head);font-size:28px;line-height:.95;margin:0;max-width:80%;font-weight:500;letter-spacing:-.04em}
+.rcard p{margin:0;font-size:15px}
+.rcard .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.rcard.live{background:var(--cream);border-color:var(--ok)}
+.rcard.live .num{-webkit-text-stroke-color:var(--ok)}
+.rcard.dim{opacity:.62}
+.rules{margin-top:46px}
+.rules ul{margin:0;padding-left:20px}
+.rules li{margin:6px 0}
+
+/* ---------- round 1 ---------- */
+.r1{padding:30px 0 80px}
+.r1-head{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:26px}
+.dots{display:flex;gap:8px}
+.dots i{width:28px;height:8px;background:rgba(38,34,32,.15);border:1.5px solid var(--ink);transition:background .3s}
+.dots i.done{background:var(--ink)}
+.dots i.cur{background:var(--red);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.4}}
+.qwrap{display:grid;grid-template-columns:1fr 240px;gap:30px;align-items:start}
+@media (max-width:900px){.qwrap{grid-template-columns:1fr}.qside{order:-1;display:flex;gap:20px;align-items:center}}
+.qcard{background:var(--cream);border:1px solid var(--line);box-shadow:none;padding:clamp(22px,3.4vw,44px);position:relative}
+.qcard .qno{font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--red);font-weight:500}
+.qcard h2{font-family:var(--head);font-size:clamp(28px,3.6vw,46px);line-height:.95;margin:6px 0 18px;font-weight:500;letter-spacing:-.04em}
+.qcard .prompt{font-size:clamp(18px,1.7vw,21px);line-height:1.55;margin-bottom:18px}
+.qcard pre{background:var(--ink);color:#f7e8d0;font-family:var(--mono);font-size:clamp(14px,1.5vw,17px);padding:18px 20px;overflow:auto;margin:0 0 22px;border-left:1px solid var(--red);line-height:1.7;white-space:pre-wrap}
+.opts{display:grid;gap:12px}
+.opt{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:14px;background:var(--paper);border:1px solid var(--line);padding:12px 16px;cursor:pointer;text-align:left;font-size:17px;transition:all .18s var(--ease);word-break:break-word}
+.opt:hover{transform:translateX(6px);box-shadow:none}
+.opt b{width:40px;height:40px;display:grid;place-items:center;background:var(--ink);color:var(--cream);font-family:var(--head);font-size:18px;font-weight:500;letter-spacing:-.04em}
+.opt.sel{background:var(--ink);color:var(--cream);box-shadow:none}
+.opt.sel b{background:var(--red)}
+.ansrow{display:flex;gap:12px;margin-top:22px;align-items:stretch;flex-wrap:wrap}
+.ansrow .input{flex:1;font-size:22px;text-transform:uppercase;letter-spacing:.08em;min-width:200px}
+.timer{position:relative;width:200px;height:200px;margin:0 auto}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:12}
+.timer .trk{stroke:rgba(38,34,32,.12)}
+.timer .bar{stroke:var(--ink);stroke-linecap:butt;transition:stroke .3s}
+.timer.warn .bar{stroke:var(--red)}
+.timer .t{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.timer .t b{font-family:var(--head);font-size:46px;line-height:1;display:block;font-weight:500;letter-spacing:-.04em}
+.timer .t span{font-family:var(--mono);font-size:10px;letter-spacing:.05em}
+.timer.warn .t b{color:var(--red);animation:blink .5s steps(1) infinite}
+@media (max-width:900px){.timer{width:120px;height:120px;margin:0}.timer .t b{font-size:30px}}
+.tool{margin-top:18px}
+.swap-out{animation:swapOut .35s var(--ease) forwards}
+@keyframes swapOut{to{opacity:0;transform:translateX(-40px) skewX(6deg);filter:blur(4px)}}
+.swap-in{animation:swapIn .5s var(--ease)}
+@keyframes swapIn{from{opacity:0;transform:translateX(50px) skewX(-6deg);filter:blur(4px)}}
+
+.warnlay{position:fixed;inset:0;z-index:250;background:rgba(179,57,45,.94);color:var(--cream);display:grid;place-items:center;text-align:center;padding:30px}
+.warnlay h2{font-family:var(--head);font-size:clamp(40px,7vw,90px);line-height:.9;margin:0 0 16px;font-weight:500;letter-spacing:-.04em}
+.warnlay p{font-family:var(--mono);max-width:560px;margin:0 auto 26px}
+
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,96vw);background:var(--ink);color:var(--cream);z-index:220;transform:translateX(105%);transition:transform .45s var(--ease);
+  padding:26px;overflow:auto;border-left:1px solid var(--red);box-shadow:-20px 0 60px rgba(0,0,0,.4)}
+.drawer.open{transform:none}
+.drawer h3{font-family:var(--head);font-size:22px;margin:22px 0 10px;font-weight:500;letter-spacing:-.04em}
+.strip{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;font-family:var(--mono);font-size:12px}
+.strip div{background:#14120f;border:1px solid #4a443f;text-align:center;padding:4px 0}
+.strip div b{display:block;font-size:15px;color:var(--red-l)}
+.hex{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;font-family:var(--mono);font-size:11px}
+.hex div{background:#14120f;border:1px solid #3a3532;padding:3px 4px;display:flex;justify-content:space-between}
+.hex div b{color:var(--red-l)}
+
+/* ---------- round 2 ---------- */
+body.r2mode{background:#1b1917;color:var(--cream)}
+.r2{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 70px);position:relative;z-index:2}
+@media (max-width:960px){.r2{grid-template-columns:1fr}}
+.rail{background:#141210;border-right:1px solid #3a3532;padding:20px 16px;position:sticky;top:70px;height:calc(100vh - 70px);overflow:auto}
+@media (max-width:960px){.rail{position:relative;top:0;height:auto;display:flex;gap:8px;overflow-x:auto;padding:12px}}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+@media (max-width:960px){.hud{display:none}}
+.hud div{background:#211e1b;border:1px solid #3a3532;padding:10px}
+.hud b{display:block;font-family:var(--head);font-size:24px;line-height:1.1;font-weight:500;letter-spacing:-.04em}
+.hud span{font-family:var(--mono);font-size:10px;letter-spacing:.05em;opacity:.6}
+.hud .clock{grid-column:1/-1;border-left:1px solid var(--red-l)}
+.hud .clock b{font-size:34px;font-family:var(--mono)}
+.stg{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid transparent;cursor:pointer;margin-bottom:6px;transition:all .2s;background:transparent;width:100%;text-align:left;color:inherit}
+@media (max-width:960px){.stg{min-width:180px;margin:0}}
+.stg:hover{background:#211e1b}
+.stg.on{background:#2b2724;border-color:var(--red-l)}
+.stg .n{width:34px;height:34px;flex:none;display:grid;place-items:center;font-family:var(--head);border:1px solid #5a524c;font-size:15px;font-weight:500;letter-spacing:-.04em}
+.stg.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.stg.lock{opacity:.5;cursor:not-allowed}
+.stg.lock .n{border-style:dashed}
+.stg .tt{font-weight:500;font-size:14px;line-height:1.2}
+.stg .st{font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;opacity:.65;margin-top:2px}
+.stg.on .st{color:var(--red-l);opacity:1}
+.agentpill{display:flex;align-items:center;gap:10px;background:var(--red);padding:10px 12px;margin-bottom:16px;font-family:var(--mono);font-size:12px;letter-spacing:.05em;font-weight:500}
+.agentpill button{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;font-family:var(--mono);font-size:10px;padding:3px 6px;cursor:pointer;letter-spacing:.1em}
+@media (max-width:960px){.agentpill{display:none}}
+.main{padding:clamp(20px,3vw,40px);min-width:0}
+.sthead .no{font-family:var(--mono);color:var(--red-l);font-size:12px;letter-spacing:.05em;font-weight:500}
+.sthead h2{font-family:var(--head);font-size:clamp(30px,4vw,54px);line-height:.92;margin:6px 0 10px;font-weight:500;letter-spacing:-.04em}
+.sthead p{font-family:var(--type);font-size:18px;opacity:.85;max-width:70ch;margin:0 0 26px}
+.evgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px;margin-bottom:34px}
+.ev{background:#f1e2c9;color:var(--ink);border:1px solid #c9b291;padding:18px 20px 20px;position:relative;box-shadow:0 14px 30px rgba(0,0,0,.35);animation:dealIn .6s var(--ease) both;animation-delay:calc(var(--i) * 90ms)}
+.ev:nth-child(odd){transform:none}
+.ev:nth-child(even){transform:none}
+@keyframes dealIn{from{opacity:0;transform:translateY(40px) scale(.96)}}
+.ev::before{content:"";position:absolute;top:-10px;left:22px;width:70px;height:22px;background:rgba(220,162,140,.75);transform:none}
+.ev h4{margin:0 0 12px;font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px dashed var(--line);padding-bottom:8px;display:flex;gap:8px;align-items:center}
+.ev h4::before{content:"▣";color:var(--red)}
+.ev p{margin:0;font-family:var(--type);font-size:16.5px;line-height:1.6;white-space:pre-wrap}
+.ev ul{margin:0;padding-left:20px;font-family:var(--type);font-size:16px;line-height:1.55}
+.ev li{margin:5px 0}
+.ev blockquote{margin:0;font-family:var(--type);font-size:19px;line-height:1.5;border-left:1px solid var(--red);padding-left:14px}
+.ev cite{display:block;margin-top:10px;font-family:var(--mono);font-size:12px;font-style:normal;opacity:.7}
+.ev .tbl{overflow-x:auto}
+.ev table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:13px}
+.ev th{background:var(--ink);color:var(--cream);text-align:left;padding:7px 9px;font-size:11px;letter-spacing:.08em;white-space:nowrap}
+.ev td{border-bottom:1px solid #cdb795;padding:7px 9px;vertical-align:top}
+.ev tr:hover td{background:rgba(179,57,45,.08)}
+.ev .note{font-family:var(--mono);font-size:12px;margin-top:10px;color:var(--red-d)}
+.console{background:#141210;border:1px solid #3a3532;padding:clamp(18px,2.4vw,28px);position:relative}
+.console::before{content:"ANSWER CONSOLE";position:absolute;top:-11px;left:16px;background:#1b1917;padding:0 8px;font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--red-l);font-weight:500}
+.fld{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:16px 0;border-bottom:1px dashed #3a3532}
+.fld:last-child{border-bottom:0}
+.fld .lbl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:500}
+.fld .lbl small{font-family:var(--mono);font-size:11px;opacity:.6;font-weight:400;letter-spacing:.08em}
+.fld .ctl{display:flex;gap:10px;flex-wrap:wrap}
+.fld .ctl .input{flex:1;min-width:180px;text-transform:uppercase}
+.fld.solved .solvedbox{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:18px;color:var(--ok-l);animation:rise .5s var(--ease)}
+.fld.solved .solvedbox .stamp{color:var(--ok-l);border-color:var(--ok-l);background:transparent;font-size:12px}
+.chipsel{display:flex;gap:8px;flex-wrap:wrap}
+.chipsel button{background:#211e1b;border:1px solid #5a524c;color:var(--cream);padding:9px 14px;font-family:var(--mono);font-weight:500;cursor:pointer;transition:all .15s}
+.chipsel button:hover{border-color:var(--red-l)}
+.chipsel button.on{background:var(--red);border-color:var(--red)}
+.lockedout{font-family:var(--mono);color:var(--red-l);font-size:14px}
+.hints{margin-top:22px;display:grid;gap:10px}
+.hintcard{background:var(--amber);color:var(--ink);padding:10px 14px;font-family:var(--type);transform:none;box-shadow:none;animation:rise .4s var(--ease)}
+.hintcard b{font-family:var(--mono);font-size:11px;letter-spacing:.05em;margin-right:8px}
+.locked-stage{border:1px dashed #4a443f;padding:50px 20px;text-align:center;font-family:var(--mono)}
+.locked-stage b{display:block;font-family:var(--head);font-size:56px;color:var(--red-l);font-weight:500;letter-spacing:-.04em}
+.pickagent{min-height:calc(100vh - 70px);display:grid;place-items:center;padding:30px 20px;position:relative;z-index:2}
+.agents2{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:900px;margin-top:28px}
+@media (max-width:760px){.agents2{grid-template-columns:1fr}}
+.agentcard{background:#211e1b;border:1px solid #4a443f;padding:28px;text-align:left;cursor:pointer;color:var(--cream);transition:all .25s var(--ease);position:relative;overflow:hidden}
+.agentcard:hover{border-color:var(--red-l);transform:translateY(-6px);box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.agentcard .tag{font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--red-l);font-weight:500}
+.agentcard h3{font-family:var(--head);font-size:36px;margin:6px 0 10px;font-weight:500;letter-spacing:-.04em}
+.agentcard .big{position:absolute;right:-10px;bottom:-30px;font-family:var(--head);font-size:150px;opacity:.06;line-height:1;font-weight:500;letter-spacing:-.04em}
+.complete{position:fixed;inset:0;z-index:240;display:grid;place-items:center;background:rgba(14,12,10,.9);text-align:center;padding:30px;animation:rise .5s var(--ease)}
+.complete .stamp{font-size:clamp(34px,6vw,70px);color:var(--ok-l);border-color:var(--ok-l);background:transparent;animation:slam .5s cubic-bezier(.5,0,.75,0) both;border-width:6px;padding:8px 26px}
+@keyframes slam{from{transform: scale(3);opacity:0}}
+
+/* ---------- round 3 ---------- */
+.r3{padding:30px 0 90px}
+.phase{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;background:var(--ink);color:var(--cream);padding:24px 28px;border-left:1px solid var(--red);margin-bottom:28px}
+.phase .now{font-family:var(--head);font-size:clamp(26px,3.4vw,44px);line-height:1;font-weight:500;letter-spacing:-.04em}
+.phase .sub{font-family:var(--mono);font-size:13px;opacity:.75;margin-top:6px;letter-spacing:.06em}
+.phase .cnt{font-family:var(--mono);font-size:clamp(34px,4.6vw,58px);font-weight:500;color:var(--red-l)}
+.sched{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:34px}
+@media (max-width:760px){.sched{grid-template-columns:1fr 1fr}}
+.slot{background:var(--cream);border:1px solid var(--line);padding:12px;position:relative}
+.slot .k{font-family:var(--mono);font-size:11px;letter-spacing:.05em;opacity:.7}
+.slot b{display:block;font-family:var(--head);font-size:20px;line-height:1.1;margin-top:4px;font-weight:500;letter-spacing:-.04em}
+.slot.cur{background:var(--red);color:var(--cream);transform:translateY(-4px);box-shadow:none}
+.slot.past{opacity:.45}
+.sus{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:640px){.sus{grid-template-columns:1fr 1fr 1fr;gap:8px}}
+.suscard{background:var(--cream);padding:10px 10px 12px;border:1px solid var(--line);cursor:pointer;transition:all .25s var(--bounce);text-align:center;position:relative}
+.suscard .photo{aspect-ratio:1/1;position:relative;overflow:hidden;background:radial-gradient(circle,rgba(60,25,18,.45) 1.1px,transparent 1.6px) 0 0/5px 5px,linear-gradient(160deg,#d7b2a0,#b98674)}
+.suscard .photo svg{position:absolute;bottom:0;left:0;width:100%}
+.suscard .nm{font-family:var(--type);font-size:18px;margin-top:8px}
+.suscard:hover{transform: translateY(-4px)}
+.suscard.on{box-shadow:none;transform: scale(1.03)}
+.suscard.on::after{content:"INSIDER?";position:absolute;top:18px;left:50%;transform:translateX(-50%);font-family:var(--sans);color:var(--red);border:1px solid var(--red);padding:2px 10px;background:rgba(244,228,205,.85);font-size:16px}
+.matrix{width:100%;border-collapse:collapse;font-family:var(--mono)}
+.matrix th,.matrix td{border:1px solid var(--line);padding:8px;text-align:center}
+.matrix th{background:var(--ink);color:var(--cream);font-size:12px;letter-spacing:.05em}
+.matrix td:first-child{font-family:var(--type);font-size:17px;text-align:left;background:var(--paper-2)}
+.cyc{width:100%;padding:9px 6px;border:1px dashed #8a7d70;background:transparent;font-family:var(--mono);font-weight:500;cursor:pointer;transition:all .15s;font-size:13px}
+.cyc[data-v="T"]{background:var(--ok);color:#fff;border:1px solid var(--ok)}
+.cyc[data-v="F"]{background:var(--red);color:#fff;border:1px solid var(--red)}
+.cyc[data-v="U"]{background:var(--amber);border:1px solid #b49a3a}
+.tlrow{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;margin-bottom:8px}
+.tlrow button{background:var(--ink);color:var(--cream);border:0;cursor:pointer;font-size:18px}
+.savestate{font-family:var(--mono);font-size:12px;opacity:.7}
+.sheet-sec{margin-bottom:30px}
+.sheet-sec h3{font-family:var(--head);font-size:22px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:500;letter-spacing:-.04em}
+.sheet-sec h3 small{font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--red);font-weight:500}
+.vault{max-width:520px;margin:0 auto;text-align:center}
+.dial{width:180px;height:180px;margin:0 auto 26px;border-radius:50%;border:1px solid var(--line);position:relative;background:repeating-conic-gradient(var(--ink) 0 2deg,transparent 2deg 10deg),var(--cream);box-shadow:0 0 0 6px var(--red),0 20px 40px rgba(0,0,0,.25);transition:transform 1.4s var(--ease)}
+.dial::after{content:"";position:absolute;inset:44px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 6px var(--red)}
+.dial.open{transform:rotate(540deg)}
+
+/* ---------- minimal overrides ---------- */
+.auth-l{border-right:0}
+.auth-l::before{display:none}
+.auth-l .big{letter-spacing:-.06em;line-height:.88}
+.auth-l .big em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--red-l);letter-spacing:-.02em}
+.eye{border:1px solid rgba(244,239,230,.08);animation:spin 60s linear infinite}
+.eye::before{border:1px solid rgba(244,239,230,.08)}
+.eye::after{inset:150px;background:var(--red);box-shadow:none}
+.seg{border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:999px;padding:4px}
+.seg button{border-radius:999px;font-family:var(--sans);font-weight:500;font-size:14px;letter-spacing:-.01em;text-transform:none;transition:background .4s var(--ease),color .4s}
+.codebox{font-family:var(--mono);font-weight:400;font-size:44px;letter-spacing:.18em;border-bottom:0;border-radius:12px}
+.idcard{border-radius:14px}
+.idcard .ph{background:var(--paper-2);border:0;border-radius:8px}
+.idcard .ph svg,.suscard .photo svg{filter:grayscale(1) brightness(.95)}
+.idcard .code{border-radius:6px;font-weight:400}
+.rcard{border-radius:16px;background:var(--cream);transition:transform .6s var(--ease),border-color .4s}
+.rcard:hover{transform:translateY(-4px)}
+.rcard::before{display:none}
+.rcard .num{-webkit-text-stroke:0;color:var(--ink);opacity:.08;font-size:110px;letter-spacing:-.07em}
+.rcard.live{border-color:var(--ok)}
+.rcard.live .num{color:var(--ok);opacity:.18}
+.dots i{height:3px;width:26px;border:0;border-radius:2px;background:var(--line)}
+.dots i.cur{animation:none;background:var(--red)}
+.qcard{border-radius:18px}
+.qcard pre{border-left:0;border-radius:10px}
+.opt{background:transparent;border-radius:12px;transition:background .35s var(--ease),color .35s,transform .45s var(--ease)}
+.opt:hover{transform:translateX(4px);box-shadow:none;background:var(--paper-2)}
+.opt b{font-family:var(--mono);font-weight:400;font-size:14px;border-radius:50%;width:36px;height:36px}
+.opt.sel{box-shadow:none}
+.timer circle{stroke-width:3}
+.timer .bar{stroke-linecap:round}
+.timer .t b{font-weight:500;letter-spacing:-.05em}
+.warnlay{background:rgba(194,59,34,.96)}
+.drawer{border-left:0}
+.strip div,.hex div{border:0;background:#1E1C19;border-radius:4px}
+body.r2mode{background:var(--ink-3)}
+.rail{background:transparent;border-right:1px solid rgba(244,239,230,.08)}
+.hud div{background:transparent;border:1px solid rgba(244,239,230,.08);border-radius:10px}
+.hud .clock{border-left:1px solid rgba(244,239,230,.08)}
+.hud .clock b{font-weight:400}
+.stg{border-radius:10px}
+.stg.on{background:rgba(244,239,230,.06);border-color:transparent}
+.stg .n{border-radius:50%;border-color:rgba(244,239,230,.2);font-family:var(--mono);font-size:13px;font-weight:400}
+.agentpill{border-radius:10px;font-weight:400}
+.agentpill button{border-radius:999px}
+.ev{background:var(--cream);border:0;border-radius:14px;box-shadow:0 30px 60px -40px rgba(0,0,0,.6)}
+.ev::before{display:none}
+.ev h4{border-bottom:1px solid var(--line);font-weight:400}
+.ev h4::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
+.ev blockquote{border-left:2px solid var(--red);font-family:var(--serif);font-style:italic;font-size:22px}
+.ev p,.ev ul{font-family:var(--sans);font-size:15.5px}
+.ev td{border-bottom:1px solid var(--line-2)}
+.ev th{font-weight:400}
+.console{background:transparent;border-color:rgba(244,239,230,.1);border-radius:16px}
+.console::before{background:var(--ink-3);font-weight:400;color:rgba(244,239,230,.5)}
+.fld{border-bottom-color:rgba(244,239,230,.08)}
+.chipsel button{border-radius:999px;border-color:rgba(244,239,230,.18);background:transparent;font-weight:400}
+.hintcard{border-radius:10px;box-shadow:none}
+.locked-stage{border:1px dashed rgba(244,239,230,.15);border-radius:16px}
+.locked-stage b{font-weight:500;letter-spacing:-.05em}
+.agentcard{background:transparent;border-color:rgba(244,239,230,.12);border-radius:18px}
+.agentcard:hover{transform:translateY(-4px);box-shadow:none;border-color:rgba(244,239,230,.4)}
+.complete .stamp{font-size:clamp(28px,5vw,56px);padding:10px 30px;border-width:1px;animation:rise .8s var(--ease) both}
+.phase{border-left:0;border-radius:16px}
+.phase .cnt{font-weight:400}
+.slot{border-radius:12px;background:transparent}
+.slot.cur{transform:translateY(-3px)}
+.suscard{border-radius:14px;background:transparent;transition:transform .5s var(--ease),border-color .3s}
+.suscard:hover{transform:translateY(-4px)}
+.suscard .photo{background:var(--paper-2);border-radius:8px}
+.suscard .nm{font-family:var(--sans);font-weight:500;font-size:16px;letter-spacing:-.02em}
+.suscard.on{transform:translateY(-4px);border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.suscard.on::after{content:"Insider";font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:0;background:var(--red);color:#fff;padding:3px 9px;border-radius:999px;top:10px;left:auto;right:10px;transform:none}
+.matrix th,.matrix td{border:1px solid var(--line)}
+.matrix th{font-weight:400}
+.matrix td:first-child{font-family:var(--sans);background:transparent}
+.cyc{border:1px dashed var(--line);border-radius:6px;font-weight:400}
+.cyc[data-v="T"],.cyc[data-v="F"],.cyc[data-v="U"]{border-style:solid;border-width:1px}
+.tlrow button{border-radius:8px}
+.dial{border:1px solid var(--line);background:repeating-conic-gradient(var(--ink) 0 .6deg,transparent .6deg 7.5deg),transparent;box-shadow:none}
+.dial::after{inset:58px;box-shadow:none;background:var(--ink)}
+
+/* ---------- event-day additions ---------- */
+.pwrow{display:flex;gap:8px;align-items:center}.pwrow .input{flex:1}
+.rounds.two{grid-template-columns:repeat(2,1fr)}
+@media (max-width:900px){.rounds.two{grid-template-columns:1fr}}
+.qnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-width:640px}
+.qnav button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:transparent;font-family:var(--mono);font-size:12px;color:var(--ink);cursor:pointer;transition:all .25s var(--ease)}
+.qnav button:hover{border-color:var(--ink)}
+.qnav button.ans{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.qnav button.cur{outline:2px solid var(--red);outline-offset:2px}
+.r1foot{margin-top:24px;gap:10px;flex-wrap:wrap}
+.savestate{font-size:12px;color:var(--mute)}.savestate.saved{color:#2f7a4a}.savestate.dirty,.savestate.error{color:var(--red)}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.savedtag{margin-left:10px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:#7fc79a}
+.savedtag.no{color:rgba(244,239,230,.45)}
+.savednote{font-size:12px;margin:0 0 14px;opacity:.7}
+.fld.has .input{border-color:rgba(127,199,154,.5)}
+.chipsel button.on{background:var(--red);border-color:var(--red);color:var(--cream)}
+.finbox{margin-top:18px;display:grid;gap:8px}.finbox span{font-family:var(--mono);font-size:11px;opacity:.65;line-height:1.5}
+.finbox.done{padding:14px;border:1px solid rgba(127,199,154,.4);border-radius:12px}.finbox.done b{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:#7fc79a}
+.dlrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1px dashed rgba(244,239,230,.3);border-radius:10px}
+.dlrow .mono{font-size:12px}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div><div class="grain"></div><div class="scanlines"></div>
+
+<header class="topbar hidden" id="topbar">
+  <a class="brand" href="#home"><span class="mark">B&amp;E</span><span>AGENCY CONSOLE</span></a>
+  <nav class="tabs" id="tabs">
+    <a class="tab" href="#home" data-r="home">HQ</a>
+    <a class="tab" href="#r1" data-r="r1">R1 · Recruitment</a>
+    <a class="tab" href="#r2" data-r="r2">R2 · Mission</a>
+  </nav>
+  <div class="teamchip"><span>TEAM</span><b id="teamName">—</b><button class="btn small ghost" id="logout">Exit</button></div>
+</header>
+
+<main id="app"></main>
+
+<script src="assets/api.js"></script>
+<script src="assets/figures.js"></script>
+<script>
+(() => {
+const { rpc, syncClock, now, esc, $, $$, fmt, clockTime, toast, confirmBox, scramble } = BE;
+const app = $("#app");
+const LS = {
+  get token() { return localStorage.getItem("be_token"); },
+  set token(v) { v ? localStorage.setItem("be_token", v) : localStorage.removeItem("be_token"); },
+};
+let me = null;               // team_me payload
+let cleanup = [];            // per-view timers/listeners
+const every = (fn, ms) => { const id = setInterval(fn, ms); cleanup.push(() => clearInterval(id)); return id; };
+const on = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); cleanup.push(() => el.removeEventListener(ev, fn, opt)); };
+const roundOf = id => me?.rounds?.find(r => r.id === id) || { status: "locked" };
+
+function handleErr(e) {
+  if (e.code === "BAD_TOKEN") { LS.token = null; route(); }
+  toast(esc(e.message));
+}
+
+/* ===================== AUTH ===================== */
+function viewAuth() {
+  $("#topbar").classList.add("hidden");
+  document.body.className = "";
+  app.innerHTML = `
+  <section class="auth">
+    <div class="auth-l">
+      <div class="eye"></div>
+      <div><div class="kicker" style="color:var(--red-l)">The Agency · secure terminal</div>
+        <div class="big">Agent<br><em>check-in</em></div></div>
+      <div class="checklist" id="chk"></div>
+      <div class="mono" style="font-size:12px;opacity:.55;letter-spacing:.16em">BREACH &amp; EXTRACT · IEEE WEEK 2026 · CR-504 PJ BLOCK</div>
+    </div>
+    <div class="auth-r">
+      <div class="auth-card card rise">
+        <div class="tape-strip"></div>
+        <div class="kicker">Agent sign-in</div>
+        <form id="fLogin" autocomplete="on">
+          <div class="field"><label>Registered email</label><input class="input" name="email" type="email" autocomplete="username" required></div>
+          <div class="field"><label>Password (sent to your email)</label>
+            <div class="pwrow"><input class="input" name="pass" type="password" autocomplete="current-password" required><button type="button" class="btn small ghost" id="peek">Show</button></div></div>
+          <button class="btn block" type="submit">Sign in →</button>
+          <p class="muted" style="font-size:14px;margin:16px 0 0">Each agent signs in with their own email. Agent 01 is the team leader. Lost your password? Ask a coordinator.</p>
+        </form>
+      </div>
+    </div>
+  </section>`;
+  const lines = [["Establishing secure channel", "OK"], ["Verifying terminal", "OK"], ["Awaiting operative credentials", "…"]];
+  $("#chk").innerHTML = lines.map((l, i) => `<div style="animation-delay:${.3 + i * .35}s">&gt; ${l[0]} ${".".repeat(Math.max(2, 34 - l[0].length))} <span class="ok">[${l[1]}]</span></div>`).join("");
+  $("#peek").onclick = () => { const i = $("#fLogin").pass; i.type = i.type === "password" ? "text" : "password"; $("#peek").textContent = i.type === "password" ? "Show" : "Hide"; };
+  $("#fLogin").onsubmit = async e => {
+    e.preventDefault(); const f = e.target, btn = f.querySelector("button[type=submit]");
+    btn.classList.add("busy");
+    try {
+      const r = await rpc("agent_login", { p_email: f.email.value, p_pass: f.pass.value });
+      LS.token = r.token; location.hash = "#home"; route();
+    } catch (err) {
+      toast(esc(err.message));
+      f.querySelectorAll(".input").forEach(i => { i.classList.remove("bad"); void i.offsetWidth; i.classList.add("bad"); });
+    }
+    btn.classList.remove("busy");
+  };
+}
+
+/* ===================== SHELL ===================== */
+async function refreshMe() {
+  try {
+    me = await rpc("team_me", { p_token: LS.token });
+    syncClock(me.now);
+    $("#teamName").textContent = `${me.team.name} · A0${me.agent.slot}`;
+    for (const r of me.rounds) {
+      const tab = $(`.tab[data-r="r${r.id}"]`); if (!tab) continue;
+      tab.querySelector(".dot")?.remove();
+      if (r.status === "open") tab.insertAdjacentHTML("afterbegin", '<span class="dot"></span>');
+    }
+    return me;
+  } catch (e) { handleErr(e); throw e; }
+}
+
+let lastRoute = null;
+async function route() {
+  cleanup.forEach(f => f()); cleanup = [];
+  $("#drawer")?.remove();
+  if (!LS.token) return viewAuth();
+  $("#topbar").classList.remove("hidden");
+  const r = (location.hash || "#home").slice(1);
+  $$(".tab").forEach(t => t.classList.toggle("on", t.dataset.r === r));
+  try { await refreshMe(); } catch { return; }
+  lastRoute = r;
+  document.body.className = r === "r2" ? "dark r2mode" : "";
+  window.scrollTo(0, 0);
+  ({ home: viewHome, r1: viewR1, r2: viewR2 }[r] || viewHome)();
+}
+addEventListener("hashchange", route);
+$("#logout").onclick = async () => {
+  if (await confirmBox("Sign out of this device?", "You can sign back in any time with your email and password.", "Sign out")) { LS.token = null; location.hash = ""; route(); }
+};
+
+function standby(title, sub, extra = "") {
+  return `<div class="standby"><div class="rise"><div class="radar"><i style="left:30%;top:28%"></i><i style="left:66%;top:60%;animation-delay:1.2s"></i></div>
+    <div class="kicker" style="justify-content:center">Standby</div><h1 class="h2">${title}</h1><p class="muted" style="max-width:520px;margin:0 auto">${sub}</p>${extra}</div></div>`;
+}
+
+/* ===================== HQ ===================== */
+function viewHome() {
+  const t = me.team, a = me.agent, st = id => roundOf(id).status, lead = a.slot === 1;
+  const badge = s => s === "open" ? '<span class="badge live">Live</span>' : s === "closed" ? '<span class="badge closed">Closed</span>' : '<span class="badge locked">Locked</span>';
+  const card = (id, title, body, tab, note, allowed, live) => `<article class="rcard ${live && allowed ? "live" : ""} ${!allowed && st(id) !== "locked" ? "dim" : ""} rise" style="animation-delay:${id * .1}s" data-tab="${tab}">
+      <div class="num">0${id}</div><div>${badge(live ? "open" : st(id))}</div><h3>${title}</h3><p>${body}</p>
+      <div class="foot"><span class="mono" style="font-size:12px;letter-spacing:.1em">${note}</span>
+      <a class="btn small ${live && allowed ? "" : "dark"}" href="#r${id}">${live && allowed ? "Enter →" : "Open"}</a></div></article>`;
+  const r1live = st(1) === "open" || (lead && t.r1_retry && !t.r1_submitted);
+  const r1note = !lead ? "Agent 01 plays this round" : t.r1_submitted ? "✔ Submitted" : t.r1_retry ? "Second attempt granted" : "Team leader plays";
+  const r2note = t.r2_qualified ? "✔ You qualified" : st(1) === "closed" ? "Awaiting results" : "Top 20 from Round 1";
+  app.innerHTML = `<section class="dash"><div class="wrap">
+    ${t.disqualified ? '<div class="card" style="background:var(--red);color:var(--cream);margin-bottom:30px"><b>Your team has been disqualified.</b> Please see a coordinator.</div>' : ""}
+    <div class="welcome">
+      <div><div class="kicker">Headquarters</div><h1 class="h1"><span id="wt">Welcome, agent</span><br><span class="hl">${esc(t.name)}</span></h1>
+        <p class="muted" style="max-width:60ch">Rounds unlock here when the coordinators open them. Keep this page open; it updates by itself.</p></div>
+      <div class="idcard"><div class="ph">${FIGURES[0]}</div>
+        <div><div class="lab">SIGNED IN AS</div><div class="val">${esc(a.name)}<br><span class="mono" style="font-size:12px;letter-spacing:.08em">AGENT 0${a.slot}${lead ? " · TEAM LEADER" : ""}</span></div>
+        <div class="lab" style="margin-top:8px">OPERATIVES</div><div class="val" style="font-size:14px">01 · ${esc(t.member1)}<br>02 · ${esc(t.member2)}</div></div></div>
+    </div>
+    <div class="rounds two">
+      ${card(1, "The Recruitment", "15 puzzles on one 20-minute clock: cryptography, phishing, logs and logic. Move between questions and change answers until you submit. Played by the team leader on one device, full screen.", "FILE 01 · 20 MIN", r1note, lead, r1live)}
+      ${card(2, "The Compromised Mission", "Co-op investigation. Each agent sees different evidence on their own device. Combine it to work through six stages; each stage opens once the previous one is answered.", "FILE 02 · 45 MIN", r2note, t.r2_qualified, st(2) === "open")}
+    </div>
+    <div class="rules card paper rise" style="animation-delay:.4s"><div class="kicker">Rules of engagement</div>
+      <ul><li>Round 1 is played by Agent 01 only, full screen. Leaving the tab or window is logged and shown to the coordinators.</li>
+      <li>Round 1 answers are sealed: you can change them until you submit or the clock runs out.</li>
+      <li>Round 2 answers are saved, not marked. You won't be told whether an answer is right. Hints cost 2 points each.</li>
+      <li>No AI tools, search engines or outside help. Use the built-in cheat sheet.</li>
+      <li>Your login belongs to you. Don't share your password, not even with your partner.</li></ul></div>
+  </div></section>`;
+  scramble($("#wt"));
+  let sig = JSON.stringify([me.rounds.map(r => r.status), t]);
+  every(async () => {
+    try { await refreshMe(); } catch { return; }
+    const s2 = JSON.stringify([me.rounds.map(r => r.status), me.team]);
+    if (s2 !== sig) { sig = s2; viewHome(); toast("HQ updated", "ok"); }
+  }, 5000);
+}
+
+/* ===================== ROUND 1 ===================== */
+let r1Violations = 0;
+const MORSE = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--.." };
+function cheatSheet() {
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const B64 = A + A.toLowerCase() + "0123456789+/";
+  let hex = ""; for (let c = 32; c < 127; c++) hex += `<div><b>${c === 32 ? "␠" : esc(String.fromCharCode(c))}</b><span>${c.toString(16).toUpperCase()} · ${c}</span></div>`;
+  const d = document.createElement("aside"); d.className = "drawer"; d.id = "drawer";
+  d.innerHTML = `<div class="row between"><div class="kicker" style="color:var(--red-l);margin:0">Field cheat sheet</div><button class="btn small" id="closeDrawer">Close ✕</button></div>
+    <h3>Alphabet strip</h3><div class="strip">${[...A].map((c, i) => `<div><b>${c}</b>${i}</div>`).join("")}</div>
+    <h3>ASCII → hex · decimal</h3><div class="hex">${hex}</div>
+    <h3>Base64 index</h3><div class="hex">${[...B64].map((c, i) => `<div><span>${i}</span><b>${c}</b></div>`).join("")}</div>
+    <p class="mono" style="font-size:12px;opacity:.6;margin-top:16px">Base64 packs 3 bytes into 4 characters (6 bits each). “=” is padding. Binary: 8 bits = one byte; 128 64 32 16 8 4 2 1.</p>
+    <h3>Morse</h3><div class="hex">${Object.entries(MORSE).map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join("")}</div>`;
+  document.body.appendChild(d);
+  d.querySelector("#closeDrawer").onclick = () => d.classList.remove("open");
+  return d;
+}
+
+function goFull(){ try { const p = document.documentElement.requestFullscreen?.(); p && p.catch && p.catch(()=>{}); } catch {} }
+function viewR1() {
+  app.innerHTML = `<section class="r1"><div class="wrap"><div id="r1body"></div></div></section>`;
+  const body = $("#r1body");
+  let s = null, cur = Math.max(1, +(sessionStorage.getItem("be_r1q") || 1)), drawer = null, raf = 0, ended = false, pending = null;
+  const totalMs = () => (roundOf(1).duration_min || 20) * 60000;
+  const qOf = pos => s?.questions?.find(q => q.pos === pos);
+  const answered = () => (s?.questions || []).filter(q => q.answer).length;
+
+  // ---------- proctoring (only while the clock is running) ----------
+  let lastV = 0;
+  const violation = (kind) => {
+    if (!s || s.state !== "open" || ended) return;
+    if (Date.now() - lastV < 1500) return; lastV = Date.now();
+    r1Violations++;
+    rpc("team_violation", { p_token: LS.token, p_round: 1, p_kind: kind, p_detail: `Q${cur}` }).catch(() => {});
+    if ($(".warnlay")) return;
+    const w = document.createElement("div"); w.className = "warnlay";
+    w.innerHTML = `<div><div class="kicker" style="justify-content:center;color:var(--cream)">Proctor alert #${r1Violations}</div><h2>You left the<br>mission screen</h2>
+      <p>This has been logged and reported to the coordinators. Stay on this screen until you submit. Your clock kept running.</p>
+      <button class="btn dark">Return to mission</button></div>`;
+    document.body.appendChild(w);
+    w.querySelector("button").onclick = () => { goFull(); w.remove(); };
+  };
+  on(document, "visibilitychange", () => { if (document.hidden) violation("tab_hidden"); });
+  on(window, "blur", () => violation("window_blur"));
+  on(document, "fullscreenchange", () => { if (!document.fullscreenElement) violation("fullscreen_exit"); });
+  on(document, "contextmenu", e => { if (s?.state === "open") e.preventDefault(); });
+  on(document, "copy", e => { if (s?.state === "open") e.preventDefault(); });
+  on(document, "keydown", e => {
+    if (!s || s.state !== "open" || ended || $(".warnlay") || $(".modal")) return;
+    const inInput = document.activeElement?.tagName === "INPUT";
+    const q = qOf(cur);
+    if (!inInput && q?.kind === "mcq" && /^[1-4a-dA-D]$/.test(e.key)) { pick(/\d/.test(e.key) ? +e.key - 1 : e.key.toUpperCase().charCodeAt(0) - 65); }
+    if (!inInput && e.key === "ArrowRight") go(cur + 1);
+    if (!inInput && e.key === "ArrowLeft") go(cur - 1);
+  });
+  cleanup.push(() => { cancelAnimationFrame(raf); $(".warnlay")?.remove(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); });
+
+  // ---------- data ----------
+  async function load() {
+    let n;
+    try { n = await rpc("r1_state", { p_token: LS.token }); } catch (e) { handleErr(e); return; }
+    if (n.now) syncClock(n.now);
+    const changed = !s || n.state !== s.state;
+    if (s && s.state === "open" && n.state === "open") { s.deadline = n.deadline; return; } // keep local answers; server already has them
+    s = n;
+    if (changed) render();
+  }
+
+  async function save(pos, val) {
+    const q = qOf(pos); if (!q) return;
+    val = (val || "").trim();
+    if ((q.answer || "") === val) return;
+    const prev = q.answer; q.answer = val || null;
+    status("saving", pos); paintNav();
+    try { await rpc("r1_save", { p_token: LS.token, p_pos: pos, p_answer: val }); status("saved", pos); }
+    catch (e) { q.answer = prev; paintNav(); status("error", pos); if (["TIME_UP", "ROUND_CLOSED"].includes(e.code)) { ended = true; s = null; load(); } else toast(esc(e.message)); }
+  }
+  const flush = async () => { const i = $("#ans"); if (i) await save(+i.dataset.pos, i.value); };
+
+  // ---------- views ----------
+  function render() {
+    cancelAnimationFrame(raf);
+    const st = s.state;
+    if (st !== "open" && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    if (st === "locked") { body.innerHTML = standby("Round 1 has not started", "The coordinators will open The Recruitment shortly. This screen will switch on its own."); return; }
+    if (st === "closed") { body.innerHTML = standby("Round 1 is closed", "The Recruitment has ended. Head back to HQ for Round 2."); return; }
+    if (st === "disqualified") { body.innerHTML = standby("Disqualified", "Please see a coordinator."); return; }
+    if (st === "leader_only") {
+      body.innerHTML = standby("Round 1 is for your team leader", `Only Agent 01, <b>${esc(me.team.member1)}</b>, can open The Recruitment, on their own device. You'll play Round 2 together.`,
+        `<a class="btn dark" href="#home" style="margin-top:18px">Back to HQ</a>`);
+      return;
+    }
+    if (st === "ready") {
+      body.innerHTML = `<div class="standby"><div class="card rise" style="max-width:720px;text-align:left"><div class="tape-strip"></div>
+        <div class="kicker">File 01 · The Recruitment${s.retry ? " · second attempt" : ""}</div><h1 class="h1" style="font-size:clamp(34px,5vw,64px)">Ready, <span class="hl">agent?</span></h1>
+        <ul style="font-size:18px;line-height:1.7;padding-left:20px">
+          <li><b>${s.total} questions</b> on one <b>${s.duration_min}-minute clock</b>. Your clock starts when you press begin.</li>
+          <li>Jump between questions and change answers any time. Answers save as you go.</li>
+          <li>+1 per correct answer, no negative marking. Time taken breaks ties, so submit when you're done.</li>
+          <li>The page goes full screen. <b>Leaving it is logged</b> and shown to the coordinators.</li></ul>
+        <div class="row" style="margin-top:22px"><button class="btn" id="go">Enter full screen &amp; begin →</button></div></div></div>`;
+      $("#go").onclick = async () => {
+        goFull(); $("#go").classList.add("busy");
+        try { s = await rpc("r1_start", { p_token: LS.token }); if (s.now) syncClock(s.now); cur = 1; render(); }
+        catch (e) { handleErr(e); $("#go")?.classList.remove("busy"); }
+      };
+      return;
+    }
+    if (st === "done") {
+      body.innerHTML = `<div class="standby"><div class="rise" style="max-width:640px">
+        <div class="stamp ok" style="font-size:40px;padding:6px 24px;margin-bottom:24px">TRANSMITTED</div>
+        <h1 class="h1" style="font-size:clamp(34px,5vw,60px)">Recruitment <span class="hl">complete</span></h1>
+        <p style="font-size:19px">Your team answered <b>${s.answered}</b> of ${s.total} questions. Scores stay sealed until the coordinators announce the teams who advance.</p>
+        <a class="btn dark" href="#home" style="margin-top:14px">Back to HQ</a></div></div>`;
+      return;
+    }
+    // open
+    ended = false;
+    if (cur > s.total) cur = 1;
+    drawer = drawer || cheatSheet();
+    body.innerHTML = `
+      <div class="r1-head"><div><div class="kicker">File 01 · The Recruitment</div><div class="qnav" id="qnav"></div></div>
+        <div class="row"><button class="btn small dark" id="cs">Cheat sheet ☰</button><button class="btn small" id="finish">Submit round →</button></div></div>
+      <div class="qwrap">
+        <div id="qslot"></div>
+        <aside class="qside"><div class="timer" id="timer"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="52"/><circle class="bar" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg>
+          <div class="t"><div><b id="tleft">--:--</b><span>ROUND CLOCK</span></div></div></div>
+          <p class="mono muted" style="font-size:12px;text-align:center;margin-top:12px"><b id="ansCount">0</b> of ${s.total} answered.<br>Answers are sealed until results are announced.</p></aside>
+      </div>`;
+    $("#cs").onclick = () => drawer.classList.add("open");
+    $("#finish").onclick = finish;
+    paintNav(); renderQ(false); tick();
+  }
+
+  function paintNav() {
+    const nav = $("#qnav"); if (!nav || !s?.questions) return;
+    nav.innerHTML = s.questions.map(q => `<button class="${q.answer ? "ans" : ""} ${q.pos === cur ? "cur" : ""}" data-q="${q.pos}" title="Question ${q.pos}">${q.pos}</button>`).join("");
+    $$("button", nav).forEach(b => b.onclick = () => go(+b.dataset.q));
+    const c = $("#ansCount"); if (c) c.textContent = answered();
+  }
+
+  function renderQ(animate) {
+    const q = qOf(cur); if (!q) return;
+    $("#qslot").innerHTML = `<div class="qcard noselect ${animate ? "swap-in" : "rise"}">
+      <div class="qno">QUESTION ${String(q.pos).padStart(2, "0")} / ${s.total} · ${q.kind === "mcq" ? "MULTIPLE CHOICE" : "FILL IN THE BLANK"}</div>
+      <h2 id="qt">${esc(q.title)}</h2>
+      <div class="prompt">${esc(q.prompt)}</div>
+      ${q.code ? `<pre>${esc(q.code)}</pre>` : ""}
+      ${q.kind === "mcq"
+        ? `<div class="opts">${q.options.map((o, i) => `<button class="opt ${q.answer === String.fromCharCode(65 + i) ? "sel" : ""}" data-i="${i}"><b>${String.fromCharCode(65 + i)}</b><span>${esc(o)}</span></button>`).join("")}</div>`
+        : `<div class="ansrow"><input class="input" id="ans" data-pos="${q.pos}" autocomplete="off" spellcheck="false" placeholder="TYPE YOUR ANSWER" maxlength="60" value="${esc(q.answer || "")}"><button class="btn small dark" id="saveAns">Save</button></div>`}
+      <div class="row between r1foot"><button class="btn small ghost" id="prev" ${cur <= 1 ? "disabled" : ""}>← Previous</button>
+        <span class="mono savestate" id="saveState">${q.answer ? "✓ Answer saved" : "Not answered yet"}</span>
+        <button class="btn small" id="next">${cur >= s.total ? "Review & submit →" : "Next →"}</button></div>
+      <p class="mono muted" style="font-size:12px;margin:14px 0 0">${q.kind === "mcq" ? "Keys 1–4 select · ← → move between questions" : "Enter saves and moves on · ← → move between questions"}</p>
+    </div>`;
+    scramble($("#qt"));
+    $$(".opt").forEach(o => o.onclick = () => pick(+o.dataset.i));
+    const i = $("#ans");
+    if (i) {
+      i.focus(); i.setSelectionRange(i.value.length, i.value.length);
+      i.oninput = () => status(i.value.trim() === (q.answer || "") ? (q.answer ? "saved" : "empty") : "dirty");
+      const pos = q.pos;
+      i.onkeydown = async e => { if (e.key === "Enter" && !e.repeat) { e.preventDefault(); await save(pos, i.value); go(pos + 1); } };
+      i.onblur = () => save(pos, i.value);
+      $("#saveAns").onclick = () => save(pos, i.value);
+    }
+    $("#prev").onclick = () => go(cur - 1);
+    $("#next").onclick = () => cur >= s.total ? finish() : go(cur + 1);
+  }
+
+  function status(k, pos) {
+    const el = $("#saveState"); if (!el || (pos && pos !== cur)) return;
+    el.textContent = { saving: "Saving…", saved: "✓ Answer saved", dirty: "● Not saved yet", error: "✕ Not saved", empty: "Not answered yet" }[k];
+    el.className = "mono savestate " + k;
+  }
+
+  function pick(i) {
+    const q = qOf(cur); if (!q?.options?.[i]) return;
+    $$(".opt").forEach((o, k) => o.classList.toggle("sel", k === i));
+    save(cur, String.fromCharCode(65 + i));
+  }
+
+  async function go(n) {
+    if (!s || n < 1 || n > s.total || n === cur) return;
+    await flush();
+    const old = $("#ans"); if (old) old.onblur = null;
+    cur = n; sessionStorage.setItem("be_r1q", cur);
+    paintNav(); renderQ(true);
+  }
+
+  async function finish() {
+    await flush();
+    const left = s.total - answered();
+    if (!(await confirmBox("Submit Round 1?", `${answered()} of ${s.total} answered${left ? `, <b>${left} unanswered</b>` : ""}. You can't change answers after submitting.`, "Submit answers", true))) return;
+    try { s = await rpc("r1_submit", { p_token: LS.token }); ended = true; render(); } catch (e) { handleErr(e); }
+  }
+
+  function tick() {
+    cancelAnimationFrame(raf);
+    const loop = async () => {
+      const tl = $("#tleft"); if (!tl || !s?.deadline) return;
+      const left = Math.max(0, new Date(s.deadline).getTime() - now());
+      tl.textContent = fmt(left);
+      $("#timer .bar").setAttribute("stroke-dashoffset", (326.7 * (1 - left / totalMs())).toFixed(1));
+      $("#timer").classList.toggle("warn", left < 60000);
+      if (left <= 0 && !ended) {
+        ended = true; await flush().catch(() => {});
+        toast("Time's up. Your answers have been sent.");
+        setTimeout(() => { s = null; load(); }, 3500);
+        return;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+  }
+
+  load();
+  every(async () => { if (!pending) { pending = load().finally(() => pending = null); } }, 5000);
+}
+
+/* ===================== ROUND 2 ===================== */
+function viewR2() {
+  const st = roundOf(2).status;
+  if (st === "locked") {
+    app.innerHTML = standby("Mission not yet briefed", "Round 2 opens for the 20 qualifying teams once The Recruitment is scored.");
+    every(async () => { await refreshMe().catch(() => {}); if (roundOf(2).status !== "locked") viewR2(); }, 4000);
+    return;
+  }
+  if (!me.team.r2_qualified) {
+    app.innerHTML = standby("Not cleared for this mission", "Your team did not make the top 20 in Round 1. Thank you for serving, agents.");
+    return;
+  }
+  const slot = me.agent.slot;
+  app.innerHTML = `<section class="r2">
+    <aside class="rail">
+      <div class="agentpill">AGENT 0${slot} · ${slot === 1 ? "TECHNICAL" : "DIGITAL"}</div>
+      <div class="hud"><div class="clock"><span>MISSION CLOCK</span><b id="mclock">45:00</b></div>
+        <div><span>ANSWERED</span><b id="mans">0</b></div><div><span>STAGES</span><b id="mst">0/6</b></div></div>
+      <div id="stages"></div>
+      <div id="finishBox"></div>
+    </aside>
+    <div class="main" id="stage"></div>
+  </section>`;
+
+  let data = null, cur = +(sessionStorage.getItem("be_stage") || 1), sig = "", finishedShown = false;
+  const mine = new Set();
+  const locked = () => !data || data.state !== "open" || !!data.submitted_at;
+
+  async function load(first) {
+    let d;
+    try { d = await rpc("r2_state", { p_token: LS.token }); } catch (e) { handleErr(e); return; }
+    if (d.state === "locked" || d.state === "not_qualified") { await refreshMe(); return viewR2(); }
+    if (d.state === "disqualified") { app.innerHTML = standby("Disqualified", "Please see a coordinator."); return; }
+    syncClock(d.now);
+    const prev = data; data = d;
+    if (prev) {
+      const before = {}; prev.stages.forEach(s => (s.fields || []).forEach(f => before[f.id] = f.answer));
+      d.stages.forEach(s => (s.fields || []).forEach(f => { if (f.answer && f.answer !== before[f.id] && !mine.has(f.id)) toast(`Partner saved: <b>${esc(f.label)}</b>`, "ok"); }));
+      d.stages.forEach((s, i) => { if (s.unlocked && !prev.stages[i].unlocked) toast(`Stage ${s.id} unlocked: ${esc(s.title)}`, "ok"); });
+      if (d.submitted_at && !prev.submitted_at) finishedShown = false;
+    }
+    mine.clear();
+    if (!d.stages[cur - 1]?.unlocked) cur = 1;
+    renderRail();
+    const s = d.stages[cur - 1];
+    const newSig = JSON.stringify([cur, s.unlocked, s.fields, s.hints, d.state, d.submitted_at]);
+    if (first || newSig !== sig) { renderStage(first || !prev || prev.stages[cur - 1].unlocked !== s.unlocked); sig = newSig; }
+    if (d.submitted_at && !finishedShown) { finishedShown = true; if (!sessionStorage.getItem("be_done_" + LS.token)) showComplete(); }
+  }
+
+  function renderRail() {
+    const all = data.stages.flatMap(s => s.fields || []);
+    const total = data.stages.length;
+    $("#mans").textContent = all.filter(f => f.answer).length;
+    $("#mst").textContent = `${data.stages.filter(s => s.complete).length}/${total}`;
+    $("#stages").innerHTML = data.stages.map(s => {
+      const lock = !s.unlocked;
+      const stt = s.complete ? "ANSWERED" : lock ? "LOCKED" : s.id === 6 ? "TRANSMIT" : "ACTIVE";
+      return `<button class="stg ${s.id === cur ? "on" : ""} ${s.complete ? "done" : ""} ${lock ? "lock" : ""}" data-s="${s.id}">
+        <span class="n">${s.complete ? "✓" : s.id === 6 ? "⏻" : s.id}</span><span><div class="tt">${esc(s.title)}</div><div class="st">${stt}</div></span></button>`;
+    }).join("");
+    $$(".stg").forEach(b => b.onclick = () => {
+      const s = data.stages[+b.dataset.s - 1];
+      if (!s.unlocked) { toast("Locked. Answer every question in the previous stage to open it."); return; }
+      cur = s.id; sessionStorage.setItem("be_stage", cur); sig = ""; renderRail(); renderStage(true);
+      $("#stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    const allDone = data.stages.every(s => s.complete);
+    $("#finishBox").innerHTML = data.submitted_at
+      ? `<div class="finbox done"><b>MISSION SUBMITTED</b><span>${clockTime(data.submitted_at)} · answers sealed</span></div>`
+      : data.state !== "open" ? `<div class="finbox done"><b>ROUND CLOSED</b><span>Answers are sealed</span></div>`
+      : `<div class="finbox"><button class="btn block ${allDone ? "" : "dark"}" id="finish">Submit mission →</button><span>${allDone ? "All stages answered. Submitting locks your answers; earlier submissions win ties." : "Answer every stage to submit. You can change answers until then."}</span></div>`;
+    $("#finish")?.addEventListener("click", finish);
+    clockTick();
+  }
+
+  async function finish() {
+    if (!data.stages.every(s => s.complete)) { toast("Answer every question in all six stages first."); return; }
+    if (!(await confirmBox("Submit the mission?", "Both agents' answers are locked for good. Agree with your partner first.", "Submit mission", true))) return;
+    try { await rpc("r2_finish", { p_token: LS.token }); await load(); } catch (e) { handleErr(e); }
+  }
+
+  let evid = [];
+  function evHTML(b, i) {
+    const h = `<h4>${esc(b.h)}</h4>`;
+    let inner = "";
+    if (b.t === "text") inner = `<p>${esc(b.b)}</p>`;
+    else if (b.t === "list") inner = `<ul>${b.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    else if (b.t === "quote") inner = `<blockquote>“${esc(b.b)}”</blockquote><cite>— ${esc(b.by)}</cite>`;
+    else if (b.t === "table") inner = `<div class="tbl"><table><tr>${b.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr>${b.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>${b.n ? `<div class="note">⚑ ${esc(b.n)}</div>` : ""}`;
+    else if (b.t === "file") inner = `<p>${esc(b.b)}</p><div class="dlrow"><span class="mono">${esc(b.name)}</span><button class="btn small" data-dl="${i}">⤓ Download</button></div>`;
+    return `<div class="ev ${b.t === "file" ? "file" : ""}" style="--i:${i}">${h}${inner}</div>`;
+  }
+
+  function fieldHTML(f) {
+    const dis = locked() ? "disabled" : "";
+    const tag = f.answer ? `<span class="savedtag">✓ SAVED</span>` : `<span class="savedtag no">NOT ANSWERED</span>`;
+    const lbl = `<div class="lbl">${esc(f.label)}<small>${f.points} PTS</small>${tag}</div>`;
+    let ctl;
+    if (f.kind === "text") ctl = `<input class="input" data-f="${f.id}" data-orig="${esc(f.answer || "")}" value="${esc(f.answer || "")}" placeholder="${esc(f.placeholder || "")}" autocomplete="off" spellcheck="false" ${dis}><button class="btn small" data-send="${f.id}" ${dis}>${f.answer ? "Update" : "Save"}</button>`;
+    else if (f.kind === "choice") ctl = `<div class="chipsel" data-choice="${f.id}">${f.options.map(o => `<button data-v="${esc(o)}" class="${f.answer === o ? "on" : ""}" ${dis}>${esc(o)}</button>`).join("")}</div>`;
+    else {
+      const picked = (f.answer || "").split(",").map(x => x.trim().toUpperCase());
+      ctl = `<div class="chipsel" data-multi="${f.id}">${f.options.map(o => `<button data-v="${esc(o)}" class="${picked.includes(o.toUpperCase()) ? "on" : ""}" ${dis}>${esc(o)}</button>`).join("")}</div><button class="btn small" data-msend="${f.id}" ${dis}>${f.answer ? "Update shortlist" : "Save shortlist"}</button>`;
+    }
+    return `<div class="fld ${f.answer ? "has" : ""}">${lbl}<div class="ctl">${ctl}</div></div>`;
+  }
+
+  function renderStage(full) {
+    const s = data.stages[cur - 1], root = $("#stage");
+    const keep = {}; $$("#stage input[data-f]").forEach(i => { if (i.value !== i.dataset.orig) keep[i.dataset.f] = i.value; });
+    if (full) {
+      evid = s.evidence || [];
+      root.innerHTML = `<div class="sthead glitch-in"><div class="no">STAGE ${String(s.id).padStart(2, "0")} / 06 ${data.state === "closed" ? "· ROUND CLOSED" : data.submitted_at ? "· SUBMITTED" : ""}</div><h2>${esc(s.title)}</h2><p>${esc(s.objective)}</p></div>
+        <div class="evgrid">${evid.map(evHTML).join("") || `<div class="ev"><h4>No evidence for your role</h4><p>Your partner holds this stage's files. Work together on the answers below.</p></div>`}</div>
+        <div class="console"><p class="mono muted savednote">Answers are saved, not marked. Either agent can change them until you submit the mission.</p><div id="fields"></div><div class="hints" id="hints"></div></div>`;
+      $$("[data-dl]", root).forEach(b => b.onclick = () => {
+        const f = evid[+b.dataset.dl];
+        const url = URL.createObjectURL(new Blob([f.content], { type: "text/plain;charset=utf-8" }));
+        const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      });
+    }
+    $("#fields").innerHTML = s.fields.map(fieldHTML).join("");
+    const hintsUsed = s.hints.length;
+    $("#hints").innerHTML = s.hints.map(h => `<div class="hintcard"><b>HINT ${h.level}</b>${esc(h.text)}</div>`).join("") +
+      (hintsUsed < 3 && !locked() ? `<div><button class="btn small dark" id="hint">Request hint ${hintsUsed + 1}/3 · −2 pts</button></div>` : "");
+    Object.entries(keep).forEach(([k, v]) => { const i = $(`#stage input[data-f="${k}"]`); if (i && !i.disabled) i.value = v; });
+    wire();
+  }
+
+  async function send(fid, answer, btn) {
+    if (!answer) { toast("Enter an answer first."); return; }
+    btn?.classList.add("busy");
+    try {
+      await rpc("r2_submit", { p_token: LS.token, p_field: fid, p_answer: answer });
+      mine.add(fid); toast("Answer saved.", "ok");
+      await load();
+    } catch (e) { handleErr(e); }
+    btn?.classList.remove("busy");
+  }
+
+  function wire() {
+    $$("[data-send]").forEach(b => b.onclick = () => send(b.dataset.send, $(`input[data-f="${b.dataset.send}"]`).value.trim(), b));
+    $$("input[data-f]").forEach(i => i.onkeydown = e => { if (e.key === "Enter") send(i.dataset.f, i.value.trim(), i.nextElementSibling); });
+    $$("[data-choice]").forEach(box => $$("button", box).forEach(b => b.onclick = () => {
+      $$("button", box).forEach(x => x.classList.toggle("on", x === b));
+      send(box.dataset.choice, b.dataset.v, b);
+    }));
+    $$("[data-multi]").forEach(box => $$("button", box).forEach(b => b.onclick = () => {
+      if (!b.classList.contains("on") && $$("button.on", box).length >= 3) { toast("Pick exactly three."); return; }
+      b.classList.toggle("on");
+    }));
+    $$("[data-msend]").forEach(b => b.onclick = () => {
+      const box = $(`[data-multi="${b.dataset.msend}"]`); const picks = $$("button.on", box).map(x => x.dataset.v);
+      if (picks.length !== 3) { toast("Select exactly three people."); return; }
+      send(b.dataset.msend, picks.join(","), b);
+    });
+    const h = $("#hint");
+    if (h) h.onclick = async () => {
+      if (!(await confirmBox("Request a hint?", "Each hint costs your team <b>2 points</b>. Both agents will see it.", "Take hint (−2)", true))) return;
+      try { await rpc("r2_hint", { p_token: LS.token, p_stage: cur }); await load(); } catch (e) { handleErr(e); }
+    };
+  }
+
+  function clockTick() {
+    if (!data) return;
+    const end = new Date(data.opened_at).getTime() + data.duration_min * 60000;
+    const left = end - now();
+    const c = $("#mclock");
+    if (c) { c.textContent = data.state === "closed" ? "CLOSED" : left >= 0 ? fmt(left) : "+" + fmt(-left); c.style.color = left < 300000 ? "var(--red-l)" : ""; }
+  }
+
+  function showComplete() {
+    sessionStorage.setItem("be_done_" + LS.token, "1");
+    const m = document.createElement("div"); m.className = "complete";
+    m.innerHTML = `<div><span class="stamp">MISSION SUBMITTED</span><p class="mono" style="margin:30px auto 20px;max-width:480px;opacity:.85">Your answers are sealed. The coordinators will announce the results.</p><button class="btn">Close</button></div>`;
+    document.body.appendChild(m); m.querySelector("button").onclick = () => m.remove();
+    cleanup.push(() => m.remove());
+  }
+
+  load(true);
+  every(load, 4000);
+  every(clockTick, 1000);
+}
+
+route();
+})();
+</script>
+</body>
+</html>
